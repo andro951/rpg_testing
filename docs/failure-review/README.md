@@ -70,9 +70,11 @@ The revised intent evaluator tries the existing rules first. If an edit is rejec
 
 The [replay transitions](follow-ups/relaxed-edit-replay.jsonl) record a result ID, its previous judgment, and the current judgment or pass. They include all 171 trials in the former disallowed-edit group and any other trial whose parser or exact-match outcome changed. The current query applies these transitions, the completed-blank rule, and the three saved replacement runs.
 
-Of the 171, 139 pass and 32 move to correct but unparsed. There are 27 with text the parser still cannot read as a complete patch and five with paths it cannot resolve. One additional no-op reply passes because its numeric change is zero. The validator now applies 63 other wrong edits and 157 other wrong no-op edits, and the resulting states still fail. Another 165 retain their failures with a different rejection reason. The current tally is 58,853 exact and 5,947 failures across 64,800 trials.
+Of the 171, 139 pass and 32 move to correct but unparsed. There are 27 with text the parser still cannot read as a complete patch and five with paths it cannot resolve. One additional no-op reply passes because its numeric change is zero. The validator now applies 63 other wrong edits and 157 other wrong no-op edits, and the resulting states still fail. Another 165 retain their failures with a different rejection reason. This replay brought the tally to 58,853 exact and 5,947 failures across 64,800 trials.
 
-The [single-rule candidate review](follow-ups/unparsed-rule-candidates.md) groups the 617 current correct but unparsed replies by independently tested parser fixes and leftovers.
+The [single-rule candidate review](follow-ups/unparsed-rule-candidates.md) groups the 617 replies that were correct but unparsed before the literal path fix. Use the current query to see which groups still have failures.
+
+The intent path reader now keeps the literal text of a component once the grammar has found its boundaries. Previously valid percent escapes still decode, and strict format scoring retains its original rules. The [literal-path replay](follow-ups/literal-path-replay.jsonl) adds 88 passes, bringing the tally to 58,941 exact and 5,859 failures. There are 529 correct but unparsed replies.
 
 ## Review rules
 

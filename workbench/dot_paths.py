@@ -27,13 +27,17 @@ def encode_part(text):
     return ''.join(chr(b) if chr(b) in _SAFE else '%%%02X' % b for b in text.encode('utf-8'))
 
 
-def decode_part(text):
+class EscapedPathComponentRequired(ValueError):
+    """The strict component spelling requires additional escaping."""
+
+
+def decode_part(text, *, literal_text=False):
     if text == '%_':
         return ''
     if not text or re.search(r'%(?![0-9A-Fa-f]{2})', text):
         raise ValueError('Invalid dot path component escape; use %HH UTF-8 escapes')
-    if any(c not in _SAFE and c != '%' for c in re.sub(r'%[0-9A-Fa-f]{2}', '', text)):
-        raise ValueError('Reserved characters in a dot path component must use %HH escapes')
+    if not literal_text and any(c not in _SAFE and c != '%' for c in re.sub(r'%[0-9A-Fa-f]{2}', '', text)):
+        raise EscapedPathComponentRequired('Reserved characters in a dot path component must use %HH escapes')
     try:
         return unquote_to_bytes(text).decode('utf-8', errors='strict')
     except UnicodeError as exc:

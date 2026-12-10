@@ -142,7 +142,8 @@ def evaluate(test,variant,values,*,reply_completed=False):
                     test['source']['initial_state'], result.get('output_format','json_dot') if schema_free else test['state_schema'],
                     **({'array_identities': test['source'].get('array_identities'),
                         'reply_completed': reply_completed and permissions[0],
-                        'relax_edit_rules': permissions[1]} if host is array_identities_intent else {}))
+                        'relax_edit_rules': permissions[1],
+                        'literal_path_text': permissions[2]} if host is array_identities_intent else {}))
                 normalized_response=normalized['normalized_patch']
                 result_score=(host.score_final(test,normalized['final_state']) if schema_free else
                     score_state(test,normalized['final_state'],'state'))

@@ -11,7 +11,7 @@ import re
 
 from intent_parser.parse import parse_intent_with_diagnostics, _token_value, _json, unwrap_fence, WS
 from intent_parser.patch import IntentError
-from workbench.dot_paths import decode_part
+from workbench.dot_paths import EscapedPathComponentRequired, decode_part
 from workbench.scoring import parse
 from .live_intent import _decode_path
 
@@ -42,7 +42,7 @@ def _path(nodes, options):
                 value = _json(node.text)  # Validate even when retaining textual identity.
                 parts.append(value if json_components else node.text)
             else:
-                parts.append(decode_part(node.text))
+                parts.append(decode_part(node.text, literal_text=options.get('_literal_path_text', False)))
         reference = {'kind': 'components', 'parts': parts, 'typed_parts': typed_parts}
     else:
         reference = _decode_path(nodes, options)
@@ -51,7 +51,7 @@ def _path(nodes, options):
     return reference
 
 
-def decode(raw, output_format, initial_state, *, identity_context=None):
+def decode(raw, output_format, initial_state, *, identity_context=None, literal_path_text=False):
     """Normalize structure with the same parser regardless of requested syntax.
 
     ``initial_state`` and ``identity_context`` are intentionally not consulted
@@ -59,10 +59,16 @@ def decode(raw, output_format, initial_state, *, identity_context=None):
     """
     if not isinstance(raw, str) or not raw.strip():
         raise IntentError('A nonempty textual response is required')
+    options = {'pathSyntax': 'value_patch', 'output_format': output_format,
+               '_host_path_decoder': _path, '_host_value_decoder': parse}
     try:
-        result = parse_intent_with_diagnostics(raw, {
-            'pathSyntax': 'value_patch', 'output_format': output_format,
-            '_host_path_decoder': _path, '_host_value_decoder': parse})
+        try:
+            result = parse_intent_with_diagnostics(raw, options)
+        except EscapedPathComponentRequired:
+            if not literal_path_text:
+                raise
+            # The grammar already found the component boundaries.
+            result = parse_intent_with_diagnostics(raw, {**options, '_literal_path_text': True})
     except ValueError as exc:
         if output_format == 'free_format':
             from .schema_free_intent import ParserGap

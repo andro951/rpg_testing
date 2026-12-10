@@ -23,14 +23,16 @@ def current_annotations():
     for file in ("luna-none-refusal-confirmation.json", "9b-m-follow-up.json", "4b-follow-up.json"):
         note = json.loads((follow_ups / file).read_text(encoding="utf-8"))
         replacements[note["original_result_id"]] = note
-    path = follow_ups / "relaxed-edit-replay.jsonl"
     replay = {}
-    with path.open(encoding="utf-8") as stream:
-        for entry in map(json.loads, stream):
-            key = entry["result_id"]
-            if key in replay:
-                raise ValueError(f"Duplicate replay result {key}")
-            replay[key] = entry
+    for file in ("relaxed-edit-replay.jsonl", "literal-path-replay.jsonl"):
+        seen = set()
+        with (follow_ups / file).open(encoding="utf-8") as stream:
+            for entry in map(json.loads, stream):
+                key = entry["result_id"]
+                if key in seen:
+                    raise ValueError(f"Duplicate replay result {key}")
+                seen.add(key)
+                replay.setdefault(key, []).append(entry)
     for row in read_annotations():
         key = row["result_id"]
         if key in replacements:
@@ -39,8 +41,7 @@ def current_annotations():
                    "tags": replacement.get("tags", []),
                    "explanation": replacement.get("explanation", "")}
         label = row["primary_label"]
-        if key in replay:
-            delta = replay.pop(key)
+        for delta in replay.pop(key, []):
             if delta["previous_label"] != label:
                 raise ValueError(f"Replay label does not match the reviewed result {key}")
             label = delta["primary_label"]

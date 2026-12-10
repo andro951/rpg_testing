@@ -41,8 +41,29 @@ class ArrayIdentityTests(unittest.TestCase):
         self.assertFalse(score['expected_patch_match'])
 
         variant['result']['evaluator']['fingerprint'] = (
+            '5d0f0ba8a14cc73cd159dc372b680bcd2a393f5bf5f84919385fdc4c5b8ec3b5')
+        self.assertTrue(evaluate(test, variant, {'patch': raw})['exact_match'])
+
+        variant['result']['evaluator']['fingerprint'] = (
             'ea8674f87dd4b913c31a4fe49c2c50b6c945c4adf171cb35bd635812c7616f7b')
         self.assertFalse(evaluate(test, variant, {'patch': raw})['exact_match'])
+
+    def test_current_workflow_reads_literal_path_labels(self):
+        test = fixture()
+        variant = test['variants'][0]
+        test['source'] = {'initial_state': {'réserve': ['café', '抹茶']},
+                          'array_identities': [mapping(('réserve',), None)]}
+        test['expected_state'] = {'réserve': ['抹茶']}
+        variant.pop('expected_patch')
+        variant['result']['output_format'] = 'path_list'
+        values = {'patch': 'remove [réserve, café]'}
+        score = evaluate(test, variant, values)
+        self.assertTrue(score['exact_match'])
+        self.assertFalse(score['format_compliance']['compliant'])
+
+        variant['result']['evaluator']['fingerprint'] = (
+            '5d0f0ba8a14cc73cd159dc372b680bcd2a393f5bf5f84919385fdc4c5b8ec3b5')
+        self.assertFalse(evaluate(test, variant, values)['exact_match'])
 
     def test_stable_after_remove_and_reference_scoring(self):
         test = fixture()

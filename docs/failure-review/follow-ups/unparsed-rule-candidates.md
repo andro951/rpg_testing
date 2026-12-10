@@ -1,6 +1,6 @@
 # Single-rule candidates for the 617 correct but unparsed replies
 
-The [trial index](unparsed-rule-candidates.jsonl) assigns each current `correct_unparsed` result ID to one candidate rule or to leftovers. Each candidate was tested independently on the saved reply and starting state. The resulting state had to equal the saved expected state. **556 trials** met that check under one candidate rule. **61** are leftovers. The probes ran offline and made no change to the production parser or scores.
+The [trial index](unparsed-rule-candidates.jsonl) assigns each `correct_unparsed` result ID from this snapshot to one candidate rule or to leftovers. Each candidate was tested independently on the saved reply and starting state. The resulting state had to equal the saved expected state. **556 trials** met that check under one candidate rule. **61** are leftovers. The [later literal-path fix](literal-path-replay.jsonl) accepted all 88 replies in the Unicode group.
 
 | Rule | Trials | Rejection and proposed handling |
 | --- | ---: | --- |

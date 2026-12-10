@@ -93,6 +93,28 @@ class UnifiedIntentFormatTests(unittest.TestCase):
             host.normalize_response('copy: /items/"0"\nto: /archive', self.state, 'typed_lines',
                                     self.ids, relax_edit_rules=True)
 
+    def test_path_components_preserve_literal_text_and_percent_escapes(self):
+        state = {'réserve': ['café', '抹茶', 'a,b']}
+        ids = [{'path': ['réserve'], 'id_field': None}]
+        replies = (
+            ('path_list', 'remove [réserve, café]'),
+            ('path_list', 'remove [r%C3%A9serve, caf%C3%A9]'),
+            ('json_dot', '[{"op":"remove","path":"réserve.café"}]'),
+            ('json_slash', '[{"op":"remove","path":"/réserve/café"}]'),
+        )
+        for form, reply in replies:
+            with self.subTest(form=form, reply=reply):
+                result = self.apply(reply, form, state, ids)
+                self.assertEqual(result['final_state'], {'réserve': ['抹茶', 'a,b']})
+        self.assertEqual(self.apply('remove [réserve, 抹茶]', 'path_list', state, ids)['final_state'],
+                         {'réserve': ['café', 'a,b']})
+        self.assertEqual(self.apply('remove [réserve, "a,b"]', 'path_list', state, ids)['final_state'],
+                         {'réserve': ['café', '抹茶']})
+        with self.assertRaises(ValueError):
+            self.apply('remove [réserve, caf%FF]', 'path_list', state, ids)
+        with self.assertRaises(ValueError):
+            host.normalize_response(replies[0][1], state, 'path_list', ids, literal_path_text=False)
+
     def test_explicit_grouped_scalars_preserve_types(self):
         state = {'numbers': [42], 'strings': ['42'], 'booleans': [True]}
         ids = [{'path': [key], 'id_field': None} for key in state]

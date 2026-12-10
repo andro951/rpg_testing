@@ -384,7 +384,7 @@ def is_blank_reply(raw):
 
 
 def normalize_response(raw, initial_state, output_format='json_dot', array_identities=None,
-                       *, reply_completed=False, relax_edit_rules=False):
+                       *, reply_completed=False, relax_edit_rules=False, literal_path_text=True):
     """Normalize an edit, allowing a blank no-op only for a completed reply."""
     blank = reply_completed and is_blank_reply(raw)
     if type(raw) is not str or (not blank and not raw.strip()):
@@ -396,7 +396,8 @@ def normalize_response(raw, initial_state, output_format='json_dot', array_ident
     validate_data(state, context)
     from .output_formats import decode
     parsed = ({'operations': [], 'diagnostics': {'reader': 'completed_blank_reply'}}
-              if blank else decode(raw, output_format, state, identity_context=context))
+              if blank else decode(raw, output_format, state, identity_context=context,
+                                   literal_path_text=literal_path_text))
 
     def apply_operations(identity_context):
         current_state = state
@@ -467,20 +468,20 @@ def expected_patch_diagnostic(test, variant, normalized):
 
 
 def validate_selection(test, variant):
-    """Validate the contract and return its blank and edit-recovery settings."""
+    """Validate the pinned contract and return its recovery settings."""
     result = variant.get('result', {})
     selected = result.get('evaluator')
     current = configuration()
-    supports_extended_edits = selected == current
-    supports_blank = supports_extended_edits
-    if not supports_extended_edits:
+    supports_literal_paths = selected == current
+    supports_blank = supports_extended_edits = supports_literal_paths
+    if not supports_literal_paths:
         from workbench.domain import read_json
         review = read_json(Path(__file__).resolve().parents[1] / 'workbench/operational-source-compatibility.json')
         historical = review.get('historical_array_identity_evaluators', {}).get(current['fingerprint'], [])
         if not any(selected == {'version': VERSION, 'fingerprint': pin} for pin in historical):
             raise ValueError('Unknown or stale schema-free evaluator; explicitly compile a new evaluator configuration')
-        blank_only = review.get('completed_blank_array_identity_evaluators', [])
-        supports_blank = selected['fingerprint'] in blank_only
+        supports_blank = selected['fingerprint'] in review.get('completed_blank_array_identity_evaluators', [])
+        supports_extended_edits = selected['fingerprint'] in review.get('relaxed_edit_array_identity_evaluators', [])
     if result.get('representation') != 'dot_patch_v1':
         raise ValueError(VERSION + ' requires canonical dot_patch_v1 results')
     if result.get('output_format', 'json_dot') not in OUTPUT_FORMATS:
@@ -496,4 +497,4 @@ def validate_selection(test, variant):
     final = next((step for step in walk(variant.get('steps', [])) if step['id'] == result.get('step')), None)
     if final is None or final.get('type') != 'generate' or final.get('output', {}).get('type', 'text') != 'text':
         raise ValueError('Schema-free evaluation requires a text final generation step')
-    return supports_blank, supports_extended_edits
+    return supports_blank, supports_extended_edits, supports_literal_paths
