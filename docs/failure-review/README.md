@@ -1,6 +1,6 @@
 # CSC 592 manual failure review
 
-This review covers the completed replay of `json_dot`, `json_slash`, `literal_line`, `path_list`, and `typed_lines`, replay identifier `4a712c0f1e35f64e112b13ead22bb42f16d4931f26a670bc7bfbd1d96a92198e` (`array-identities-intent-v3`). Retired end-marked lines and other experiments are outside this replay. The 21 newly correct `%20` replies are passes.
+This review covers the completed replay of `json_dot`, `json_slash`, `literal_line`, `path_list`, and `typed_lines`, replay identifier `4a712c0f1e35f64e112b13ead22bb42f16d4931f26a670bc7bfbd1d96a92198e` (`array-identities-intent-v3`). Retired end-marked lines and other experiments are outside this replay. The [21 newly correct `%20` replies](recovered-passes.jsonl) are passes.
 
 ## Progress
 
@@ -13,7 +13,7 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Manually reviewed | 0 |
 | Remaining | 6,668 |
 
-These are the completed replay's summary totals. Individual trial identities are being reconciled before the first manual batch. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
+These are the completed replay's summary totals. The [identity rosters](roster/) currently reconcile 1,181 non-passes across the 4B and GPT Luna with reasoning off. The remaining model rosters are pending. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
 | Model configuration | Exact | Non-passes | No usable reply |
 | --- | ---: | ---: | ---: |
