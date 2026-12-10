@@ -1,5 +1,7 @@
 # CSC 592 benchmark results
 
-observation-baseline.csv is the completed 75-setup observation suite (23,400 trials).
-Raw evidence and subsequent batches are listed in the accompanying snapshot manifest when present.
-Local benchmark workers and prompts are not changed by publication.
+- [Observation baseline](observation-baseline.csv): 75 completed setups (23,400 trials).
+- [Completed-batch counts](completed-batches.csv): reconciled recent batches and the adapted Telecom comparison.
+- [Raw evidence snapshot](snapshot-manifest.json): raw ZIPs, SHA-256 checksums, counts, and exclusions.
+
+The raw snapshot includes saved records from active batches. Python generation is not execution or scoring. Retry receipts are not independent trials.
