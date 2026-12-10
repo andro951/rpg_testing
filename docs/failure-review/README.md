@@ -44,6 +44,16 @@ Use one [primary label](taxonomy.json) and optional tags per trial. Read the tas
 
 Checkpoint counts include only trials with a case-specific manual judgment. Leave unreviewed trials out of the annotations.
 
+## Resume a review batch
+
+The workspace packet reader uses the local `five-format-review-index` built during reconciliation. Receipt paths stay in the local index. The committed roster and annotation files identify everything by result ID.
+
+1. Use `failure-review-batch.py list` to find pending cases. Filter by `--model` and `--case` as needed.
+2. Use `failure-review-batch.py blind --case PREFIX --limit 24`. Read each reply with its task, initial state, and run evidence. Use `reply --trial N` to inspect an entire partial call where the packet shows excerpts.
+3. After recording your interpretation, use `failure-review-batch.py expected` to compare it with the saved expected-state change. Keep the same packet open until recording the batch.
+4. Write one line per manually judged trial with the packet position, taxonomy label, comma-delimited tags, and explanation separated by pipes. Use `failure-review-batch.py record --submitted FILE --batch N` to save the explicit judgments by trial ID.
+5. Run `validate-five-format-review.py` against the committed roster and all batch files. Refresh this summary and push the batch. Add `--require-complete` to verify final coverage.
+
 ## Manual checkpoints
 
 - [Batch 001](batch-001.jsonl) covers the four Sol trials. Three were `correct_unparsed` and one was `wrong_edit`. The batch covers two literal-line trials, one path-list trial, and one typed-lines trial.
@@ -51,7 +61,6 @@ Checkpoint counts include only trials with a case-specific manual judgment. Leav
 - [Batch 003](batch-003.jsonl) covers eight Perchance trials. Two were `correct_unparsed` and six were `wrong_edit`.
 - [Batch 004](batch-004.jsonl) covers 13 Qwen 2B trials. Seven were `wrong_edit` and six were `runaway_reply`.
 - [Batch 005](batch-005.jsonl) covers seven Qwen 2B trials and one GPT Luna trial with reasoning off. Four were `wrong_edit`, three were `state_equivalent_disallowed_edit`, and one was `blank_reply`. The new label distinguishes an unsupported operation that would preserve the expected state from a recoverable, permitted edit.
-
 - [Batch 006](batch-006.jsonl) covers 22 Qwen 2B trials. Review packets group shared tasks and starting states and display every reply and its run evidence before revealing expected state changes.
 - [Batch 007](batch-007.jsonl) covers 3 trials (`2b`).
 - [Batch 008](batch-008.jsonl) covers 34 trials (`2b`).
