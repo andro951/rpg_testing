@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 66 |
-| Remaining | 6,602 |
+| Manually reviewed | 88 |
+| Remaining | 6,580 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -52,10 +52,12 @@ Checkpoint counts include only trials with a case-specific manual judgment. Leav
 - [Batch 004](batch-004.jsonl) covers 13 Qwen 2B trials. Seven were `wrong_edit` and six were `runaway_reply`.
 - [Batch 005](batch-005.jsonl) covers seven Qwen 2B trials and one GPT Luna trial with reasoning off. Four were `wrong_edit`, three were `state_equivalent_disallowed_edit`, and one was `blank_reply`. The new label distinguishes an unsupported operation that would preserve the expected state from a recoverable, permitted edit.
 
+- [Batch 006](batch-006.jsonl) covers 22 Qwen 2B trials. Review packets group shared tasks and starting states and display every reply and its run evidence before revealing expected state changes.
+
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 49, `correct_unparsed` 7, `runaway_reply` 6, `state_equivalent_disallowed_edit` 3, `blank_reply` 1. All other labels have zero reviewed instances. |
-| Model configuration | `luna-medium` 33, `2b` 20, `perchance` 8, `sol` 4, `luna-none` 1. The other four configurations have zero reviewed trials. |
-| Output format | `typed_lines` 39, `literal_line` 11, `json_dot` 6, `json_slash` 5, `path_list` 5. |
+| Primary label | `wrong_edit` 62, `correct_unparsed` 7, `runaway_reply` 12, `state_equivalent_disallowed_edit` 6, `blank_reply` 1. All other labels have zero reviewed instances. |
+| Model configuration | `luna-medium` 33, `2b` 42, `perchance` 8, `sol` 4, `luna-none` 1. The other four configurations have zero reviewed trials. |
+| Output format | `typed_lines` 47, `literal_line` 19, `json_dot` 6, `json_slash` 6, `path_list` 10. |
