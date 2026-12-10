@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 276 |
-| Remaining | 6,392 |
+| Manually reviewed | 296 |
+| Remaining | 6,372 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -64,11 +64,12 @@ Checkpoint counts include only trials with a case-specific manual judgment. Leav
 - [Batch 015](batch-015.jsonl) covers 17 trials (`2b`).
 - [Batch 016](batch-016.jsonl) covers 18 trials (`2b`).
 - [Batch 017](batch-017.jsonl) covers 23 trials (`2b`).
+- [Batch 018](batch-018.jsonl) covers 20 trials (`2b`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 200, `runaway_reply` 35, `correct_unparsed` 19, `state_equivalent_disallowed_edit` 16, `correct_ambiguous` 2, `no_edit_specified` 2, `ambiguous_no_correct_reading` 1, `blank_reply` 1. |
-| Model configuration | `2b` 230, `luna-medium` 33, `perchance` 8, `sol` 4, `luna-none` 1. |
-| Output format | `typed_lines` 124, `literal_line` 55, `path_list` 41, `json_slash` 32, `json_dot` 24. |
+| Primary label | `wrong_edit` 213, `runaway_reply` 41, `correct_unparsed` 20, `state_equivalent_disallowed_edit` 16, `correct_ambiguous` 2, `no_edit_specified` 2, `ambiguous_no_correct_reading` 1, `blank_reply` 1. |
+| Model configuration | `2b` 250, `luna-medium` 33, `perchance` 8, `sol` 4, `luna-none` 1. |
+| Output format | `typed_lines` 134, `literal_line` 57, `path_list` 41, `json_slash` 35, `json_dot` 29. |
