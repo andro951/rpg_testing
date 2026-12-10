@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 3,361 |
-| Remaining | 3,307 |
+| Manually reviewed | 3,414 |
+| Remaining | 3,254 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -212,11 +212,13 @@ The workspace packet reader uses the local `five-format-review-index` built duri
 - [Batch 154](batch-154.jsonl) covers 26 trials (`2b`).
 - [Batch 155](batch-155.jsonl) covers 28 trials (`2b`).
 - [Batch 156](batch-156.jsonl) covers 26 trials (`2b`).
+- [Batch 157](batch-157.jsonl) covers 25 trials (`2b`).
+- [Batch 158](batch-158.jsonl) covers 28 trials (`2b`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 1,348, `correct_unparsed` 997, `blank_reply` 572, `runaway_reply` 320, `state_equivalent_disallowed_edit` 90, `correct_ambiguous` 15, `no_edit_specified` 13, `ambiguous_no_correct_reading` 5, `refusal` 1. |
-| Model configuration | `2b` 1,483, `vl8b` 787, `9b-s` 486, `9b-m` 356, `luna-none` 104, `perchance` 64, `4b` 44, `luna-medium` 33, `sol` 4. |
-| Output format | `typed_lines` 980, `literal_line` 948, `path_list` 922, `json_slash` 278, `json_dot` 233. |
+| Primary label | `wrong_edit` 1,391, `correct_unparsed` 999, `blank_reply` 572, `runaway_reply` 326, `state_equivalent_disallowed_edit` 90, `correct_ambiguous` 15, `no_edit_specified` 15, `ambiguous_no_correct_reading` 5, `refusal` 1. |
+| Model configuration | `2b` 1,536, `vl8b` 787, `9b-s` 486, `9b-m` 356, `luna-none` 104, `perchance` 64, `4b` 44, `luna-medium` 33, `sol` 4. |
+| Output format | `typed_lines` 989, `literal_line` 958, `path_list` 933, `json_slash` 290, `json_dot` 244. |
