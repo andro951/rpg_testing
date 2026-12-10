@@ -128,7 +128,7 @@ for name,module in list(sys.modules.items()):
     if name.split('.')[0] in ('workbench','optimization','evaluation','intent_parser','prompt_builder') and getattr(module,'__file__',None):
         assert pathlib.Path(module.__file__).resolve().is_relative_to(root), (name,module.__file__)
 assert (root/'intent_parser/grammar-spec.json').is_file()
-score=array_identities_intent.normalize_response('[{"op":"replace","path":"value","value":2}]', {'value':1}, 'json_dot', [])
+score=array_identities_intent.normalize_response('[{"op":"replace","path":"value","value":2}]', {'value':1}, [])
 assert score['final_state']=={'value':2}
 test={'schema_version':2,'id':'isolated','workflow':'steps','timeout_seconds':120,'source':{'initial_state':{'value':1},'array_identities':[]},'expected_state':{'value':2},'variants':[{'id':'json','steps':[{'id':'patch','type':'generate','prompt':'Synthetic isolated import test','output':{'type':'text'}}],'result':{'step':'patch','representation':'dot_patch_v1','evaluator':array_identities_intent.configuration(),'output_format':'json_dot'}}]}
 validate_test(test)

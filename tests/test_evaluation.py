@@ -70,6 +70,8 @@ def canonical_response(test, variant, raw):
     host = selected(variant['result'])
     kwargs = ({'array_identities': test['source']['array_identities']}
               if 'array_identities' in test['source'] else {})
+    if kwargs:
+        return host.normalize_response(raw, test['source']['initial_state'], **kwargs)['normalized_patch']
     return host.normalize_response(raw, test['source']['initial_state'],
                                    variant['result'].get('output_format', 'json_dot'),
                                    **kwargs)['normalized_patch']

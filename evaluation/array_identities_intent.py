@@ -17,14 +17,14 @@ from intent_parser.parse import _json
 from workbench import dot_paths, value_paths
 from workbench.domain import canonical, digest
 from workbench.scoring import apply as apply_rfc, at, changes, equal, parse
-from .dot_separators_v2 import _resolution_parts
+from .output_formats import decode, dot_components
 
 from .schema_free_intent import ParserGap
 
 
 VERSION = 'array-identities-intent-v3'
 OUTPUT_FORMATS = ('json_dot', 'json_slash', 'path_list', 'literal_line',
-                  'end_marked_line', 'two_line_text', 'typed_lines', 'free_format')
+                  'two_line_text', 'typed_lines', 'free_format')
 SOURCES = ('evaluation/array_identities_intent.py', 'evaluation/array_identity_map.py', 'evaluation/schema_free_intent.py', 'evaluation/output_formats.py',
            'evaluation/format_compliance.py', 'evaluation/hosts.py', 'evaluation/retired_contracts.py', 'evaluation/live_intent.py', 'evaluation/dot_separators_v2.py',
            'intent_parser/parse.py', 'intent_parser/patch.py', 'intent_parser/json_contract.py',
@@ -75,36 +75,8 @@ def validate_data(state, array_identities):
     _context(array_identities).validate(state)
 
 
-def _components(state, parts, array_identities, *, typed=False, slash=False, typed_parts=None):
-    concrete = []
-    template = ()
-    for offset, part in enumerate(parts):
-        part_is_typed = typed or slash or (typed_parts is not None and typed_parts[offset])
-        if isinstance(state, dict):
-            key = value_paths.property_name(part) if slash else scalar_text(part)
-            if key not in state:
-                raise IntentError('Missing existing field: ' + key)
-        elif isinstance(state, list):
-            wanted = _slash_identity(part) if slash else part
-            key_field = id_field(state, array_identities, template)
-            matches = [index for index, element in enumerate(state)
-                       if (equal(element[key_field] if key_field is not None else element, wanted) if part_is_typed else
-                           scalar_text(element[key_field] if key_field is not None else element) == scalar_text(wanted))]
-            if len(matches) != 1:
-                raise IntentError('Array ID must match exactly one element; no positional selectors')
-            key = matches[0]
-        else:
-            raise IntentError('Path continues through a scalar')
-        template += (None if isinstance(state, list) else key,)
-        concrete.append(str(key))
-        state = state[key]
-    return state, concrete
-
-
-def resolve(state, path, array_identities):
-    """Resolve dot separators only if there is exactly one state interpretation."""
-    array_identities = _context(array_identities)
-    parts = _resolution_parts(path)
+def _resolve_components(state, parts, array_identities):
+    """Resolve normalized components, without knowing their source notation."""
     found = {}
     def walk(value, offset, concrete, template):
         if offset == len(parts):
@@ -112,35 +84,52 @@ def resolve(state, path, array_identities):
             return
         if isinstance(value, dict):
             choices = [(key, key, child) for key, child in value.items()]
+            is_object = True
         elif isinstance(value, list):
             field = id_field(value, array_identities, template)
-            choices = [(scalar_text(child[field] if field is not None else child), str(i), child)
+            choices = [(child[field] if field is not None else child, str(i), child)
                        for i, child in enumerate(value)]
+            is_object = False
         else:
             return
-        text = ''
-        longest = max((len(key) for key, _, _ in choices), default=0)
-        for end in range(offset, len(parts)):
-            part, explicit = parts[end]
-            if end > offset and explicit:
-                break
-            text = part if end == offset else text + '.' + part
-            if len(text) > longest:
-                break
-            if text or end > offset or explicit:
-                for name, key, child in choices:
-                    if name == text:
-                        walk(child, end + 1, concrete + [key], template + (None if isinstance(value, list) else key,))
-                    if len(found) > 1:
-                        return
-            if explicit:
-                break
+        name, wanted, typed, join, fallback = parts[offset]
+        def select(name, wanted, typed):
+            if is_object:
+                return [row for row in choices if row[0] == scalar_text(name)]
+            return [row for row in choices if
+                    (equal(row[0], wanted) if typed else scalar_text(row[0]) == scalar_text(wanted))]
+        def visit(rows, end):
+            if not is_object and len(rows) > 1:
+                raise IntentError('Array ID must match exactly one element; no positional selectors')
+            for _, key, child in rows:
+                if is_object and key in ('__proto__', 'prototype', 'constructor'):
+                    raise IntentError('Unsafe object field')
+                walk(child, end, concrete + [key], template + (key if is_object else None,))
+        rows = select(name, wanted, typed) if name != '' or not join else []
+        if not rows and fallback is not None:
+            rows = select(fallback, fallback, typed)
+        visit(rows, offset + 1)
+        if join:
+            component = name
+            longest = max((len(scalar_text(x[0])) for x in choices), default=0)
+            for end in range(offset + 1, len(parts)):
+                next_name, _, _, next_join, _ = parts[end]
+                if not next_join or len(found) > 1:
+                    break
+                component += '.' + next_name
+                if len(component) > longest:
+                    break
+                visit(select(component, component, False), end + 1)
     walk(state, 0, [], ())
     if len(found) > 1:
         raise IntentError('Ambiguous dot path; use percent escapes or explicit components')
     if not found:
         raise IntentError('Path must resolve to an existing field or unique ID; no positional selectors')
     return next(iter(found.values()))
+
+
+def resolve(state, path, array_identities):
+    return _resolve_components(state, dot_components(path), _context(array_identities))
 
 
 def from_pointer(state, parts, array_identities):
@@ -163,41 +152,8 @@ def from_pointer(state, parts, array_identities):
     return '.'.join(encoded)
 
 
-def _slash_identity(part):
-    # Quoted strings and JSON scalar spellings retain their types. A bare
-    # non-JSON spelling is a literal string, never an inferred array position.
-    if part.startswith('"') or part in ('true', 'false', 'null') or re.fullmatch(r'-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?', part):
-        value = _json(part)
-        if isinstance(value, (dict, list)):
-            raise IntentError('Array ID must be a scalar')
-        return value
-    if not part or '"' in part:
-        raise IntentError('Incomplete array ID')
-    return value_paths.property_name(part)
-
-
 def _reference(state, reference, array_identities):
-    kind = reference.get('kind') if isinstance(reference, dict) else None
-    if kind == 'dot':
-        result = resolve(state, reference['text'], array_identities)
-    elif kind == 'components':
-        result = _components(state, reference['parts'], array_identities, typed_parts=reference.get('typed_parts'))
-    elif kind == 'typed_components':
-        result = _components(state, reference['parts'], array_identities, typed=True)
-    elif kind == 'slash':
-        result = _components(state, value_paths.tokens(reference['text']), array_identities, slash=True)
-    else:
-        raise IntentError('Missing lexical path provenance')
-    if reference.get('reject_unsafe_fields'):
-        node = state
-        for part in result[1]:
-            if isinstance(node, dict):
-                if part in ('__proto__', 'prototype', 'constructor'):
-                    raise IntentError('Unsafe typed-line object field')
-                node = node[part]
-            else:
-                node = node[int(part)]
-    return result
+    return _resolve_components(state, reference, array_identities)
 
 
 def _operation(state, raw, array_identities):
@@ -352,26 +308,23 @@ def apply_patch(initial_state, patch, array_identities):
         if op in ('move', 'copy'):
             if set(operation) != {'op', 'from', 'path'}:
                 raise IntentError('Reference Move and Copy require only op, from and path')
-            raw = {'op': op, 'from': {'kind': 'dot', 'text': operation['from']},
-                   'to': {'kind': 'dot', 'text': operation['path']}}
+            raw = {'op': op, 'from': dot_components(operation['from']),
+                   'to': dot_components(operation['path'])}
         else:
-            raw = {**operation, 'op': op, 'path': {'kind': 'dot', 'text': operation.get('path')}}
+            raw = {**operation, 'op': op, 'path': dot_components(operation.get('path'))}
         current, state = _operation(state, raw, array_identities)
         normalized.append(current)
     return {'normalized_patch': normalized, 'final_state': state}
 
 
-def normalize_response(raw, initial_state, output_format='json_dot', array_identities=None):
+def normalize_response(raw, initial_state, array_identities=None):
     """Only text, initial data and explicit collection identity metadata enter."""
     if type(raw) is not str or not raw.strip():
         raise IntentError('A nonempty original textual response is required')
-    if output_format not in OUTPUT_FORMATS:
-        raise IntentError('Unknown output format: ' + str(output_format))
     array_identities = _context(array_identities)
     state = copy.deepcopy(initial_state)
     validate_data(state, array_identities)
-    from .output_formats import decode
-    parsed = decode(raw, output_format, state, identity_context=array_identities)
+    parsed = decode(raw)
     normalized = []
     for operation in parsed['operations']:
         current, state = _choose(state, operation, array_identities)

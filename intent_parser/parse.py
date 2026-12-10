@@ -344,6 +344,8 @@ def _typed_value(text, tokens, root, options):
             end += 1
         value = text[start:end]
         mode = options.get('output_format', options.get('outputFormat'))
+        if options.get('_infer_line_syntax'):
+            mode = 'typed_lines' if options['_line_header'] else 'literal_line'
         if mode == 'typed_lines' and value.startswith(' '):
             value = value[1:]
         if mode in ('literal_line', 'end_marked_line'):
@@ -415,14 +417,16 @@ def _convert_operation(text, tokens, root, options=None):
             result['path'] = path('line_target')
             if line.type == 'line_write':
                 value_node = next(node for node in nodes if node.type == 'line_value')
-                result['value'] = _typed_value(text, tokens, value_node, options)
+                result['value'] = _typed_value(text, tokens, value_node, {**options, '_line_header': any(n.type == 'header_write' for n in nodes)})
         if word == 'add':
             result['semantic'] = 'literal_add'
         if word == 'change':
             if not any(node.type == 'typed_number' for node in nodes):
                 raise IntentError('change requires number:')
             result['semantic'] = 'numeric_delta'
-    if result['op'] == 'remove' and options.get('output_format', options.get('outputFormat')) == 'typed_lines':
+    if result['op'] == 'remove' and (options.get('output_format', options.get('outputFormat')) == 'typed_lines'
+                                     or (options.get('_infer_line_syntax') and line is not None
+                                         and any(n.type == 'line_slash_path' for n in nodes))):
         result['semantic'] = 'typed_remove'
     return result
 

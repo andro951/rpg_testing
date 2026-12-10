@@ -84,7 +84,7 @@ def applicable(case,output_format,root=ROOT):
     from evaluation.array_identities_intent import normalize_response
     try:
         raw=encode(case['starting_data'],case['expected_patch'],config['decoder'],case['array_identities'])
-        normalize_response(raw,case['starting_data'],config['decoder'],case['array_identities'])
+        normalize_response(raw,case['starting_data'],case['array_identities'])
     except ValueError as exc:return str(exc)
     return None
 

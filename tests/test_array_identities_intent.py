@@ -109,7 +109,7 @@ class ArrayIdentityTests(unittest.TestCase):
         state = {'items': [{'key': 'a', 'owner_id': 2}], 'note': 'old', 'tags': []}
         declarations = [mapping(), mapping(('tags',), None)]
         # Exact existing typed-lines syntax, no new selectors or object append.
-        result = host.normalize_response('set: /note\ntext: new', state, 'typed_lines', declarations)
+        result = host.normalize_response('set: /note\ntext: new', state, declarations)
         self.assertEqual(result['final_state']['note'], 'new')
 
     def test_all_prompt_styles_omit_validator_metadata(self):

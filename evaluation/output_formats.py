@@ -14,6 +14,13 @@ from intent_parser.patch import IntentError
 from workbench.dot_paths import decode_part
 from workbench.scoring import parse
 from .live_intent import _decode_path
+from .dot_separators_v2 import _resolution_parts
+from workbench import value_paths
+
+
+def dot_components(text):
+    return [[value, value, False, not explicit, None]
+            for value, explicit in _resolution_parts(text)]
 
 
 def _path(nodes, options):
@@ -46,34 +53,32 @@ def _path(nodes, options):
         reference = {'kind': 'components', 'parts': parts, 'typed_parts': typed_parts}
     else:
         reference = _decode_path(nodes, options)
-    if options.get('output_format') == 'typed_lines':
-        reference = {**reference, 'reject_unsafe_fields': True}
-    return reference
+    if reference['kind'] == 'dot':
+        return dot_components(reference['text'])
+    if reference['kind'] == 'components':
+        return [[v, v, t, False, None] for v, t in zip(reference['parts'], reference['typed_parts'])]
+    parts = []
+    for part in value_paths.tokens(reference['text']):
+        name = value_paths.property_name(part)
+        typed = part.startswith('"') or part in ('true', 'false', 'null') or re.fullmatch(r'-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?', part)
+        value = _json(part) if typed else name
+        fallback = name.replace('%20', ' ') if not part.startswith('"') and '%20' in name else None
+        parts.append([name, value, True, False, fallback])
+    return parts
 
 
-def decode(raw, output_format, initial_state, *, identity_context=None):
-    """Normalize structure with the same parser regardless of requested syntax.
-
-    ``initial_state`` and ``identity_context`` are intentionally not consulted
-    here: semantic path selection happens only in the host, after parsing.
-    """
+def decode(raw):
+    """Parse the reply without a declared input or output format."""
     if not isinstance(raw, str) or not raw.strip():
         raise IntentError('A nonempty textual response is required')
-    try:
-        result = parse_intent_with_diagnostics(raw, {
-            'pathSyntax': 'value_patch', 'output_format': output_format,
-            '_host_path_decoder': _path, '_host_value_decoder': parse})
-    except ValueError as exc:
-        if output_format == 'free_format':
-            from .schema_free_intent import ParserGap
-            raise ParserGap('Free-format response could not be normalized; prose semantic correctness is unknown: ' + str(exc)) from exc
-        raise
+    result = parse_intent_with_diagnostics(raw, {
+        'pathSyntax': 'value_patch', '_infer_line_syntax': True,
+        '_host_path_decoder': _path, '_host_value_decoder': parse})
     if not result['operations']:
         unwrapped, _ = unwrap_fence(raw)
         if re.fullmatch('[' + WS + ']*(?:none|\\[[' + WS + ']*\\])[' + WS + ']*', unwrapped, re.I) is None:
             raise IntentError('No change requires explicit none or an empty array')
     result['diagnostics'] = {'reader': 'shared_intent_grammar',
-                             'requested_output_format': output_format,
                              'semantic_inference': False,
                              'parser': result['diagnostics']}
     return result

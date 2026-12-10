@@ -27,10 +27,10 @@ class PairedSuite240Tests(unittest.TestCase):
      p=ROOT/'archives/suite-before-240-2026-11-15/prompt_builder/templates/test_cases'/original/'requested_change.txt'
      self.assertEqual(text,p.read_text(encoding='utf-8').strip());count+=1
   self.assertEqual(count,21)
- def test_all_six_output_formats_are_representable(self):
+ def test_all_active_output_formats_are_representable(self):
   for name,*_ in cases():
    c=load_case(name)
    validate_presentation_identity(c,['normal_json','id_keyed_arrays','full_paths'])
-   for fmt in ['json_dot','json_slash','path_list','literal_line','end_marked_line','typed_lines']:
+   for fmt in ['json_dot','json_slash','path_list','literal_line','typed_lines']:
     with self.subTest(case=name,format=fmt):self.assertIsNone(applicable(c,fmt))
 if __name__=='__main__':unittest.main()

@@ -36,7 +36,7 @@ class RestoredTransferCasesTests(unittest.TestCase):
 
     def test_all_transfer_formats_roundtrip_without_model_or_oracle_normalization_input(self):
         formats = ['json_dot', 'json_slash', 'path_list', 'literal_line',
-                   'end_marked_line', 'typed_lines', 'two_line_text', 'free_format']
+                   'typed_lines', 'two_line_text', 'free_format']
         for op in ('move', 'copy'):
             for payload in ('value', 'record'):
                 for suffix in ('', '_to_empty_array'):
@@ -44,12 +44,12 @@ class RestoredTransferCasesTests(unittest.TestCase):
                     for form in formats:
                         with self.subTest(case=case['id'], output=form):
                             raw = encode(case['starting_data'], case['expected_patch'], form, case['array_identities'])
-                            actual = normalize_response(raw, case['starting_data'], form, case['array_identities'])
+                            actual = normalize_response(raw, case['starting_data'], case['array_identities'])
                             self.assertEqual(unordered(actual['final_state']), unordered(case['expected_result']))
                             self.assertEqual(actual['normalized_patch'], case['expected_patch'])
 
     def test_all_prompt_arms_keep_scalar_add_example_and_transfer_semantics(self):
-        for form in ('json_dot', 'json_slash', 'path_list', 'literal_line', 'end_marked_line', 'typed_lines'):
+        for form in ('json_dot', 'json_slash', 'path_list', 'literal_line', 'typed_lines'):
             case = load_case('move_record')
             wording = '\n'.join(m['content'] for m in prompt(case, 'normal_json', form))
             self.assertIn('Move', wording)

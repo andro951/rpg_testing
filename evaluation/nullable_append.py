@@ -25,14 +25,12 @@ def _declared_shape(value, fields, path=()):
     return value
 
 
-def normalize_response(raw, initial_state, output_format, array_identities):
+def normalize_response(raw, initial_state, array_identities):
     """Execute a saved response atomically; explicit Append may initialize null."""
-    if output_format not in base.OUTPUT_FORMATS:
-        raise IntentError('Unknown output format: ' + str(output_format))
     ids = IdentityMap(array_identities)
     ids.validate(_declared_shape(initial_state, ids.fields))
     state = deepcopy(initial_state)
-    parsed = decode(raw, output_format, state, identity_context=ids)
+    parsed = decode(raw)
     normalized = []
     for operation in parsed['operations']:
         # Literal "add" is separately defined as setting a scalar or appending

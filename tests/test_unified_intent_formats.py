@@ -12,7 +12,7 @@ from prompt_builder.reference_output import encode
 from tests.helpers.frozen_templates import compile_test as compile_frozen_test
 from workbench.workflows import evaluate
 
-FORMATS = ('json_dot', 'json_slash', 'path_list', 'literal_line', 'end_marked_line', 'typed_lines')
+FORMATS = ('json_dot', 'json_slash', 'path_list', 'literal_line', 'typed_lines')
 
 
 class UnifiedIntentFormatTests(unittest.TestCase):
@@ -21,8 +21,7 @@ class UnifiedIntentFormatTests(unittest.TestCase):
         self.ids = [{'path': ['items'], 'id_field': 'key'}, {'path': ['archive'], 'id_field': 'key'}]
 
     def apply(self, raw, form='typed_lines', state=None, ids=None):
-        return host.normalize_response(raw, self.state if state is None else state, form,
-                                       self.ids if ids is None else ids)
+        return host.normalize_response(raw, self.state if state is None else state, self.ids if ids is None else ids)
 
     def test_every_format_passes_through_exact_same_grammar_entry(self):
         canonical = [{'op': 'copy', 'from': 'items.town-a', 'path': 'archive'}]
@@ -150,7 +149,7 @@ class UnifiedIntentFormatTests(unittest.TestCase):
                         self.assertTrue(score['exact_match'], score)
                         self.assertTrue(score['expected_patch_match'], score)
                         count += 1
-        self.assertEqual(count, 240 * 6 * 3 * 2)
+        self.assertEqual(count, 240 * len(FORMATS) * 3 * 2)
 
 
 if __name__ == '__main__':

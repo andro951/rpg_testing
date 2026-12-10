@@ -9,12 +9,12 @@ _JSON_STRING = re.compile(r'(?P<prefix>[ \t]*(?:set|update|replace|append|add|in
 _ESCAPED = {'\\':'\\\\', '"':'\\"', ' ':'\\s', '\n':'\\n', '\r':'\\r', '\t':'\\t'}
 
 
-def normalize_response(raw, state, output_format, identities):
+def normalize_response(raw, state, identities):
     """Accept an explicit JSON string in the literal-line value; never guess values."""
     try:
-        return nullable_append.normalize_response(raw, state, output_format, identities)
+        return nullable_append.normalize_response(raw, state, identities)
     except ValueError as exc:
-        if output_format != 'literal_line' or 'json: does not accept a string value' not in str(exc):
+        if 'json: does not accept a string value' not in str(exc):
             raise
         lines = raw.split('\n')
         changed = False
@@ -30,6 +30,6 @@ def normalize_response(raw, state, output_format, identities):
             changed = True
         if not changed:
             raise
-        result = nullable_append.normalize_response('\n'.join(lines), state, output_format, identities)
+        result = nullable_append.normalize_response('\n'.join(lines), state, identities)
         return {**result, 'version': VERSION, 'normalizations': ['explicit-json-string-value']}
 

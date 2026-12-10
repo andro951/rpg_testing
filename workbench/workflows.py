@@ -138,9 +138,13 @@ def evaluate(test,variant,values):
             try:
                 host.validate_selection(test, variant)
                 selection_valid=True
-                normalized=host.normalize_response(values.get(result.get('step')),
-                    test['source']['initial_state'], result.get('output_format','json_dot') if schema_free else test['state_schema'],
-                    **({'array_identities': test['source'].get('array_identities')} if host is array_identities_intent else {}))
+                raw = values.get(result.get('step'))
+                if host is array_identities_intent:
+                    normalized = host.normalize_response(raw, test['source']['initial_state'],
+                                                         test['source'].get('array_identities'))
+                else:
+                    normalized = host.normalize_response(raw, test['source']['initial_state'],
+                                                         result.get('output_format', 'json_dot') if schema_free else test['state_schema'])
                 normalized_response=normalized['normalized_patch']
                 result_score=(host.score_final(test,normalized['final_state']) if schema_free else
                     score_state(test,normalized['final_state'],'state'))

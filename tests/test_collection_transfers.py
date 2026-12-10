@@ -32,7 +32,7 @@ class CollectionTransferTests(unittest.TestCase):
             with self.subTest(output_format=output_format):
                 before = copy.deepcopy(initial)
                 raw = encode(initial, operations, output_format, declarations)
-                result = host.normalize_response(raw, initial, output_format, declarations)
+                result = host.normalize_response(raw, initial, declarations)
                 self.assertEqual(result['final_state'], expected)
                 self.assertEqual(result['normalized_patch'], operations)
                 self.assertEqual(initial, before, 'Normalization must not mutate caller data')
@@ -143,12 +143,12 @@ class CollectionTransferTests(unittest.TestCase):
         initial, declarations = fixture()
         for raw in ('move ["primitives","transfer"] ["other"]',
                     'move ["other"] ["primitives","transfer"]'):
-            result = host.normalize_response(raw, initial, 'json_dot', declarations)
+            result = host.normalize_response(raw, initial, declarations)
             self.assertEqual(result['normalized_patch'], [{'op': 'move', 'from': 'primitives.transfer', 'path': 'other'}])
         for raw in ('copy ["source"] ["destination"]',
                     'copy ["primitives","transfer"] ["primitives",4]'):
             with self.assertRaisesRegex(ValueError, 'exactly one'):
-                host.normalize_response(raw, initial, 'json_dot', declarations)
+                host.normalize_response(raw, initial, declarations)
 
     def test_manual_transfer_syntax_and_invalid_record_payloads(self):
         initial, declarations = fixture()
@@ -164,7 +164,7 @@ class CollectionTransferTests(unittest.TestCase):
         }
         for output_format, raw in examples.items():
             with self.subTest(output_format=output_format):
-                result = host.normalize_response(raw, initial, output_format, declarations)
+                result = host.normalize_response(raw, initial, declarations)
                 self.assertEqual(result['final_state']['other'], ['existing', 'transfer'])
                 self.assertEqual(result['final_state']['primitives'], initial['primitives'])
                 with self.assertRaises(ValueError):
@@ -180,17 +180,17 @@ class CollectionTransferTests(unittest.TestCase):
         for output_format, records in invalid.items():
             for raw in records:
                 with self.subTest(output_format=output_format, raw=raw), self.assertRaises(ValueError):
-                    host.normalize_response(raw, initial, output_format, declarations)
+                    host.normalize_response(raw, initial, declarations)
 
     def test_typed_transfers_preserve_unsafe_field_guard_and_literal_ids(self):
         initial = {'source': ['constructor'], 'destination': [], 'constructor': []}
         declarations = [declaration([key]) for key in initial]
         result = host.normalize_response('copy: /source/"constructor"\nto: /destination',
-                                         initial, 'typed_lines', declarations)
+                                         initial, declarations)
         self.assertEqual(result['final_state']['destination'], ['constructor'])
         with self.assertRaisesRegex(ValueError, 'Unsafe'):
             host.normalize_response('copy: /source/"constructor"\nto: /constructor',
-                                    initial, 'typed_lines', declarations)
+                                    initial, declarations)
 
     def test_explicit_v3_contract_and_frozen_v1_rejected_before_normalization(self):
         from tests.test_array_identities_intent import fixture as scoring_fixture

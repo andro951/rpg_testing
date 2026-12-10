@@ -5,12 +5,12 @@ from evaluation import schema_free_intent as legacy
 from evaluation.output_formats import decode
 
 def records(raw):
-    return decode(raw, "typed_lines", {})["operations"]
+    return decode(raw)["operations"]
 
 
 class TypedLineExtensionTests(unittest.TestCase):
     def apply(self, raw, state=None, declarations=None):
-        return host.normalize_response(raw, state or {'items': []}, 'typed_lines', declarations if declarations is not None else [{'path': ['items'], 'id_field': 'key'}])['final_state']
+        return host.normalize_response(raw, state or {'items': []}, declarations if declarations is not None else [{'path': ['items'], 'id_field': 'key'}])['final_state']
 
     def test_order_append_update_remove_and_nested_selection(self):
         state = {'items': []}
