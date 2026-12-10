@@ -91,6 +91,10 @@ def _components(state, parts, array_identities, *, typed=False, slash=False, typ
             matches = [index for index, element in enumerate(state)
                        if (equal(element[key_field] if key_field is not None else element, wanted) if part_is_typed else
                            scalar_text(element[key_field] if key_field is not None else element) == scalar_text(wanted))]
+            if not matches:
+                index = array_identities.fallback_index(wanted, len(state), typed=part_is_typed)
+                if index is not None:
+                    matches.append(index)
             if len(matches) != 1:
                 raise IntentError('Array ID must match exactly one element; no positional selectors')
             key = matches[0]
@@ -107,13 +111,14 @@ def resolve(state, path, array_identities):
     array_identities = _context(array_identities)
     parts = _resolution_parts(path)
     found = {}
-    def walk(value, offset, concrete, template):
+    def walk(value, offset, concrete, template, allow_index):
         if offset == len(parts):
             found[tuple(concrete)] = (value, concrete)
             return
+        in_array = isinstance(value, list)
         if isinstance(value, dict):
             choices = [(key, key, child) for key, child in value.items()]
-        elif isinstance(value, list):
+        elif in_array:
             field = id_field(value, array_identities, template)
             choices = [(scalar_text(child[field] if field is not None else child), str(i), child)
                        for i, child in enumerate(value)]
@@ -131,12 +136,18 @@ def resolve(state, path, array_identities):
             if text or end > offset or explicit:
                 for name, key, child in choices:
                     if name == text:
-                        walk(child, end + 1, concrete + [key], template + (None if isinstance(value, list) else key,))
+                        walk(child, end + 1, concrete + [key], template + (None if in_array else key,), allow_index)
                     if len(found) > 1:
                         return
             if explicit:
                 break
-    walk(state, 0, [], ())
+        if allow_index and in_array and all(name != parts[offset][0] for name, _, _ in choices):
+            index = array_identities.fallback_index(parts[offset][0], len(value))
+            if index is not None:
+                walk(value[index], offset + 1, concrete + [str(index)], template + (None,), True)
+    walk(state, 0, [], (), False)
+    if not found and array_identities.relax_edit_rules:
+        walk(state, 0, [], (), True)
     if len(found) > 1:
         raise IntentError('Ambiguous dot path; use percent escapes or explicit components')
     if not found:
@@ -245,7 +256,7 @@ def _operation(state, raw, array_identities):
             raise IntentError('Remove selects one existing array element')
         pointer = value_paths.pointer(parts)
     else:
-        if not isinstance(parent, dict) or isinstance(target, list):
+        if not array_identities.relax_edit_rules and (not isinstance(parent, dict) or isinstance(target, list)):
             raise IntentError('Update selects an existing object field, not a collection or whole array element')
         pointer = value_paths.pointer(parts)
     normalized = {'op': {'update': 'replace', 'append': 'add', 'remove': 'remove'}[op],
@@ -283,7 +294,10 @@ def _choose(state, raw, array_identities):
                 return candidates[0]
             if set(operation) != {'op', 'path', 'value'}:
                 raise IntentError('Invalid literal add fields')
-            target, _ = _reference(state, operation['path'], array_identities)
+            target, concrete = _reference(state, operation['path'], array_identities)
+            if array_identities.relax_edit_rules and not isinstance(target, list) and (
+                    not concrete or not isinstance(at(state, concrete[:-1]), dict)):
+                raise IntentError('Add selects an existing array or object field')
             return _operation(state, {**operation, 'op': 'append' if isinstance(target, list) else 'update'}, array_identities)
         if semantic not in ('numeric_delta', 'typed_remove'):
             raise IntentError('Unknown operation semantics')
@@ -370,23 +384,35 @@ def is_blank_reply(raw):
 
 
 def normalize_response(raw, initial_state, output_format='json_dot', array_identities=None,
-                       *, reply_completed=False):
+                       *, reply_completed=False, relax_edit_rules=False):
     """Normalize an edit, allowing a blank no-op only for a completed reply."""
     blank = reply_completed and is_blank_reply(raw)
     if type(raw) is not str or (not blank and not raw.strip()):
         raise IntentError('A nonempty original textual response is required')
     if output_format not in OUTPUT_FORMATS:
         raise IntentError('Unknown output format: ' + str(output_format))
-    array_identities = _context(array_identities)
+    context = _context(array_identities)
     state = copy.deepcopy(initial_state)
-    validate_data(state, array_identities)
+    validate_data(state, context)
     from .output_formats import decode
     parsed = ({'operations': [], 'diagnostics': {'reader': 'completed_blank_reply'}}
-              if blank else decode(raw, output_format, state, identity_context=array_identities))
-    normalized = []
-    for operation in parsed['operations']:
-        current, state = _choose(state, operation, array_identities)
-        normalized.append(current)
+              if blank else decode(raw, output_format, state, identity_context=context))
+
+    def apply_operations(identity_context):
+        current_state = state
+        normalized_patch = []
+        for operation in parsed['operations']:
+            current, current_state = _choose(current_state, operation, identity_context)
+            normalized_patch.append(current)
+        return normalized_patch, current_state
+
+    try:
+        normalized, state = apply_operations(context)
+    except (ValueError, KeyError, TypeError, IndexError):
+        if not relax_edit_rules:
+            raise
+        declarations = [{'path': list(path), 'id_field': field} for path, field in context.fields.items()]
+        normalized, state = apply_operations(IdentityMap(declarations, relax_edit_rules=True))
     return {'normalized_patch': normalized, 'final_state': state,
             'diagnostics': parsed['diagnostics'],
             'runtime': {'python_version': platform.python_version()},
@@ -441,17 +467,20 @@ def expected_patch_diagnostic(test, variant, normalized):
 
 
 def validate_selection(test, variant):
-    """Validate the contract and return whether it supports completed blank replies."""
+    """Validate the contract and return its blank and edit-recovery settings."""
     result = variant.get('result', {})
     selected = result.get('evaluator')
     current = configuration()
-    supports_blank = selected == current
-    if not supports_blank:
+    supports_extended_edits = selected == current
+    supports_blank = supports_extended_edits
+    if not supports_extended_edits:
         from workbench.domain import read_json
         review = read_json(Path(__file__).resolve().parents[1] / 'workbench/operational-source-compatibility.json')
         historical = review.get('historical_array_identity_evaluators', {}).get(current['fingerprint'], [])
         if not any(selected == {'version': VERSION, 'fingerprint': pin} for pin in historical):
             raise ValueError('Unknown or stale schema-free evaluator; explicitly compile a new evaluator configuration')
+        blank_only = review.get('completed_blank_array_identity_evaluators', [])
+        supports_blank = selected['fingerprint'] in blank_only
     if result.get('representation') != 'dot_patch_v1':
         raise ValueError(VERSION + ' requires canonical dot_patch_v1 results')
     if result.get('output_format', 'json_dot') not in OUTPUT_FORMATS:
@@ -467,4 +496,4 @@ def validate_selection(test, variant):
     final = next((step for step in walk(variant.get('steps', [])) if step['id'] == result.get('step')), None)
     if final is None or final.get('type') != 'generate' or final.get('output', {}).get('type', 'text') != 'text':
         raise ValueError('Schema-free evaluation requires a text final generation step')
-    return supports_blank
+    return supports_blank, supports_extended_edits

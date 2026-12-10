@@ -50,6 +50,7 @@ From the repository root, use [the query script](query.py) to look up an annotat
 ```sh
 python docs/failure-review/query.py --result 83dcda50e417
 python docs/failure-review/query.py --label correct_unparsed --group model_config --group output_format
+python docs/failure-review/query.py --current
 ```
 
 ## Replies on tasks that expected no change
@@ -61,6 +62,14 @@ python docs/failure-review/query.py --label correct_unparsed --group model_confi
 | `wrong_noop` | 1,287 | The reply tries to append the documentation observation to the story guidance. |
 
 The three labels apply only to tasks whose expected state equals the starting state. The 19 rejected replies that explicitly wrote existing values back to the same fields remain `correct_unparsed`. The 65 disallowed writes that would preserve the same state remain `state_equivalent_disallowed_edit`. The 580 completed blanks have their own label and pass under the later blank-reply rule. The counts refer to the frozen replay. The Qwen 9B and Qwen 4B follow-ups are recorded separately.
+
+## Replaying whole-record and list edits
+
+The revised intent evaluator tries the existing rules first. If an edit is rejected, it can now replace an existing array or array element and use an in-range numeric position when the path has no matching identity. Both readings use the saved starting state and the same final-state comparison. Existing valid edits use their original interpretation. This replay uses the frozen five-format parser with the new application rules.
+
+The [replay transitions](follow-ups/relaxed-edit-replay.jsonl) record a result ID, its previous judgment, and the current judgment or pass. They include all 171 trials in the former disallowed-edit group and any other trial whose parser or exact-match outcome changed. The current query applies these transitions, the completed-blank rule, and the three saved replacement runs.
+
+Of the 171, 139 pass and 32 move to correct but unparsed. There are 27 with text the parser still cannot read as a complete patch and five with paths it cannot resolve. One additional no-op reply passes because its numeric change is zero. The validator now applies 63 other wrong edits and 157 other wrong no-op edits, and the resulting states still fail. Another 165 retain their failures with a different rejection reason. The current tally is 58,853 exact and 5,947 failures across 64,800 trials.
 
 ## Review rules
 

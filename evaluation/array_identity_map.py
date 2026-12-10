@@ -1,11 +1,14 @@
 """Minimal, explicit array identity declarations for validator use only."""
+import re
+
 from intent_parser.patch import IntentError, assert_json
 from workbench.dot_paths import scalar_text
 from workbench.scoring import equal
 
 
 class IdentityMap:
-    def __init__(self, declarations):
+    def __init__(self, declarations, *, relax_edit_rules=False):
+        self.relax_edit_rules = relax_edit_rules
         if not isinstance(declarations, list):
             raise IntentError('array_identities must be an explicit list (use [] when there are no arrays)')
         self.fields = {}
@@ -43,6 +46,18 @@ class IdentityMap:
             elif not isinstance(element, dict) or field not in element or isinstance(element[field], (dict, list)):
                 raise IntentError('Object identity requires scalar field ' + repr(field) + ' on every element at ' + repr(path))
         return field
+
+    def fallback_index(self, selector, size, *, typed=False):
+        """Use an unquoted index only when the caller found no matching identity."""
+        if not self.relax_edit_rules:
+            return None
+        if type(selector) in (int, float) and 0 <= selector < size and selector == int(selector):
+            return int(selector)
+        if not typed and type(selector) is str and len(selector) <= len(str(size)):
+            if re.fullmatch(r'0|[1-9][0-9]*', selector):
+                value = int(selector)
+                return value if value < size else None
+        return None
 
     def validate(self, state, *, check_paths=True):
         assert_json(state)

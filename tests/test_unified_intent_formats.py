@@ -63,6 +63,36 @@ class UnifiedIntentFormatTests(unittest.TestCase):
         actual = self.apply('remove: /numbers/42\nremove: /strings/"42"', state=state, ids=ids)['final_state']
         self.assertEqual(actual, {'numbers': [], 'strings': []})
 
+    def test_relaxed_edits_allow_whole_record_and_collection_replacements(self):
+        raw = '[{"op":"replace","path":"items.town-a","value":{"key":"town-a","count":2}},' \
+              '{"op":"replace","path":"archive","value":[{"key":"town-b","count":3}]}]'
+        result = host.normalize_response(raw, self.state, 'json_dot', self.ids, relax_edit_rules=True)
+        self.assertEqual(result['final_state']['items'], [{'key': 'town-a', 'count': 2}])
+        self.assertEqual(result['final_state']['archive'], [{'key': 'town-b', 'count': 3}])
+        self.assertEqual(self.state['items'][0]['count'], 1)
+        with self.assertRaisesRegex(ValueError, 'Add selects an existing array or object field'):
+            host.normalize_response(raw.replace('"replace"', '"add"', 1), self.state,
+                                    'json_dot', self.ids, relax_edit_rules=True)
+
+    def test_relaxed_edits_use_positions_after_identity_lookup(self):
+        variants = (
+            ('json_dot', '[{"op":"copy","from":"items.0","path":"archive"}]'),
+            ('json_slash', '[{"op":"copy","from":"/items/0","path":"/archive"}]'),
+            ('path_list', 'copy [items, 0] -> [archive]'),
+            ('typed_lines', 'copy: /items/0\nto: /archive'),
+        )
+        for form, raw in variants:
+            with self.subTest(form=form):
+                result = host.normalize_response(raw, self.state, form, self.ids, relax_edit_rules=True)
+                self.assertEqual(result['final_state']['archive'], self.state['items'])
+                self.assertEqual(result['normalized_patch'][0]['from'], 'items.town-a')
+        state = {'items': [{'key': 'town-a'}, {'key': 0}], 'archive': []}
+        result = host.normalize_response(variants[1][1], state, 'json_slash', self.ids, relax_edit_rules=True)
+        self.assertEqual(result['final_state']['archive'], [{'key': 0}])
+        with self.assertRaises(ValueError):
+            host.normalize_response('copy: /items/"0"\nto: /archive', self.state, 'typed_lines',
+                                    self.ids, relax_edit_rules=True)
+
     def test_explicit_grouped_scalars_preserve_types(self):
         state = {'numbers': [42], 'strings': ['42'], 'booleans': [True]}
         ids = [{'path': [key], 'id_field': None} for key in state]

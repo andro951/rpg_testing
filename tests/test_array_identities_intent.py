@@ -32,6 +32,18 @@ def fixture():
 
 
 class ArrayIdentityTests(unittest.TestCase):
+    def test_current_workflow_recovers_rejected_whole_collection_edit(self):
+        test = fixture()
+        variant = test['variants'][0]
+        raw = json.dumps([{'op': 'replace', 'path': 'items', 'value': test['expected_state']['items']}])
+        score = evaluate(test, variant, {'patch': raw})
+        self.assertTrue(score['state_exact_match'])
+        self.assertFalse(score['expected_patch_match'])
+
+        variant['result']['evaluator']['fingerprint'] = (
+            'ea8674f87dd4b913c31a4fe49c2c50b6c945c4adf171cb35bd635812c7616f7b')
+        self.assertFalse(evaluate(test, variant, {'patch': raw})['exact_match'])
+
     def test_stable_after_remove_and_reference_scoring(self):
         test = fixture()
         validate_test(test)

@@ -17,6 +17,41 @@ def read_annotations():
                 yield json.loads(line)
 
 
+def current_annotations():
+    follow_ups = DIRECTORY / "follow-ups"
+    replacements = {}
+    for file in ("luna-none-refusal-confirmation.json", "9b-m-follow-up.json", "4b-follow-up.json"):
+        note = json.loads((follow_ups / file).read_text(encoding="utf-8"))
+        replacements[note["original_result_id"]] = note
+    path = follow_ups / "relaxed-edit-replay.jsonl"
+    replay = {}
+    with path.open(encoding="utf-8") as stream:
+        for entry in map(json.loads, stream):
+            key = entry["result_id"]
+            if key in replay:
+                raise ValueError(f"Duplicate replay result {key}")
+            replay[key] = entry
+    for row in read_annotations():
+        key = row["result_id"]
+        if key in replacements:
+            replacement = replacements[key]
+            row = {**row, "primary_label": replacement.get("manual_label"),
+                   "tags": replacement.get("tags", []),
+                   "explanation": replacement.get("explanation", "")}
+        label = row["primary_label"]
+        if key in replay:
+            delta = replay.pop(key)
+            if delta["previous_label"] != label:
+                raise ValueError(f"Replay label does not match the reviewed result {key}")
+            label = delta["primary_label"]
+            row = {**row, "explanation": delta["explanation"]}
+        if label is None or label == "blank_reply":
+            continue
+        yield {**row, "primary_label": label}
+    if replay:
+        raise ValueError("Replay contains result IDs outside the review")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--label", help="Exact primary label")
@@ -27,6 +62,7 @@ def main():
     parser.add_argument("--group", action="append", choices=GROUP_FIELDS,
                         help="Group field. Repeat to cross-tabulate.")
     parser.add_argument("--rows", action="store_true", help="Print matching annotations as JSONL")
+    parser.add_argument("--current", action="store_true", help="Apply the follow-ups and revised intent scores")
     args = parser.parse_args()
 
     filters = {
@@ -39,7 +75,7 @@ def main():
         if value is not None
     }
     matches = (
-        row for row in read_annotations()
+        row for row in (current_annotations() if args.current else read_annotations())
         if all(row[field] == value for field, value in filters.items())
         and row["case_id"].startswith(args.case or "")
         and row["result_id"].startswith(args.result or "")
