@@ -7,6 +7,10 @@ See [RECOVERY_REPORT.md](RECOVERY_REPORT.md) for the December 10 follow-up:
 regressions, and 87 of the 225 actionable unparsed edits recovered. Existing
 manual no-op scoring is preserved without duplicate credit.
 
+The interrupted work has been checkpointed to GitHub. See
+[CONTINUATION.md](CONTINUATION.md) for publication and independent verification,
+including a fresh replay that reproduced the saved outcomes byte-for-byte.
+
 ## Implementation and replay deliverables
 
 See the [final report](REPORT.md), [grammar and codec rules](GRAMMAR.md),

@@ -1,5 +1,23 @@
 # Replay data
 
+## Current committed corpus and results
+
+The external-checkout references below describe the original handoff. The
+normalized corpus is now committed under [`corpus/`](corpus/):
+`replies.jsonl.gz` accounts for all 64,800 trial IDs, with 64,018 completed saved
+replies and 782 explicitly unavailable replies. `cases.json.gz` supplies the
+starting states, declared identities, and independently scored expected states.
+The original uploaded archive hashes and selection provenance are retained in
+the corpus coverage metadata. See [CORPUS.md](CORPUS.md) for reproduction.
+
+The latest recovery replay is under [`results/recovery/`](results/recovery/),
+with current raw and manually adjusted judgment rosters in its `review/`
+directory. The previous rebuild remains frozen under `results/final/`.
+See [RECOVERY_REPORT.md](RECOVERY_REPORT.md) for the measured comparison and
+[CONTINUATION.md](CONTINUATION.md) for the interrupted-work publication record.
+
+## Original rebuild evidence brief
+
 Use the full saved explicit-edit cohort for the one-hour rebuild. It contains 64,800 trials across nine configurations and five retained output formats, with the three previously reviewed replacement runs in their normal slots. The baseline after the literal-path fix was 58,941 exact outcomes and 5,859 remaining failures. Retired end-marked lines and separate observation or standard JSON Patch runs belong to different cohorts.
 
 - The [portable starter set](starter/) contains the 617 saved replies from the single-rule review, including the 88 that pass after the literal path fix. Use it for quick iteration while preparing the full replay.

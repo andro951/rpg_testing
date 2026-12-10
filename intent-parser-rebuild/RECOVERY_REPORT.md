@@ -18,7 +18,9 @@ credit. The additional 27 raw recoveries were previously labeled
 under the explicit new language rules.
 
 The branch was fast-forwarded to `54dcf472` before integration, preserving the
-three later manual no-op review/scoring commits. No no-op recognition was added.
+three later manual no-op review/scoring commits. No recovery rule was added for
+the excluded no-op replies; their parser outcomes and existing manual credits
+are preserved.
 All six existing `"op":"no-change"` replies retain their parser outcomes and
 existing manual scoring decisions. Those six are separate from the five
 already-credited no-op cases inside the raw `correct_unparsed` roster. Neither
@@ -53,6 +55,15 @@ Primary evidence: [incremental comparison](results/recovery/delta.json),
 [manual judgment coverage](results/recovery/review/judgment-coverage.json).
 The summary retains the original pre-rebuild comparison; `delta.json` is the
 comparison against the immediately preceding published grammar rebuild.
+
+The continuation independently replayed all 64,018 completed replies again in
+**81.57 seconds**. The compressed 64,800-row outcome file is byte-for-byte
+identical to the recovered replay, with zero worker failures. The exact commands,
+hashes, and fresh verification are in
+[recovery-reproduction.json](checks/recovery-reproduction.json). A separate
+[integrity audit](checks/recovery-integrity.json) verifies every changed review,
+the raw and adjusted judgment rosters, source provenance, and all 14 members of
+the supplied full-replay archive.
 
 ## Implemented rules
 
@@ -180,8 +191,10 @@ python intent-parser-rebuild/replay.py \
   --output intent-parser-rebuild/results/recovery
 python intent-parser-rebuild/checks/compare_recovery.py
 python intent-parser-rebuild/checks/reconcile_recovery.py
+python intent-parser-rebuild/checks/score_recovery_overlay.py
 python intent-parser-rebuild/checks/verify_replay.py \
   --results intent-parser-rebuild/results/recovery
+python intent-parser-rebuild/checks/recovery-integrity.py
 ```
 
 The saved `results/final` replay and its manual no-op follow-up remain intact.
