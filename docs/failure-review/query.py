@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 DIRECTORY = Path(__file__).resolve().parent
-GROUP_FIELDS = ("primary_label", "model_config", "output_format", "case_id", "variant_id")
+GROUP_FIELDS = ("primary_label", "model_config", "output_format", "case_id", "variant_id", "repair_group")
 
 
 def read_annotations():
@@ -63,6 +63,7 @@ def main():
                         help="Group field. Repeat to cross-tabulate.")
     parser.add_argument("--rows", action="store_true", help="Print matching annotations as JSONL")
     parser.add_argument("--current", action="store_true", help="Apply the follow-ups and revised intent scores")
+    parser.add_argument("--repair-group", help="Exact candidate rule group, or leftover")
     args = parser.parse_args()
 
     filters = {
@@ -74,11 +75,19 @@ def main():
         )
         if value is not None
     }
+    annotations = current_annotations() if args.current else read_annotations()
+    if args.repair_group is not None or "repair_group" in (args.group or []):
+        path = DIRECTORY / "follow-ups/unparsed-rule-candidates.jsonl"
+        with path.open(encoding="utf-8") as stream:
+            groups = {row["result_id"]: row["group"] for row in map(json.loads, stream)}
+        annotations = ({**row, "repair_group": groups[row["result_id"]]}
+                       for row in annotations if row["result_id"] in groups)
     matches = (
-        row for row in (current_annotations() if args.current else read_annotations())
+        row for row in annotations
         if all(row[field] == value for field, value in filters.items())
         and row["case_id"].startswith(args.case or "")
         and row["result_id"].startswith(args.result or "")
+        and (args.repair_group is None or row["repair_group"] == args.repair_group)
     )
     if args.rows or args.result:
         for row in matches:

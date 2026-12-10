@@ -51,6 +51,7 @@ From the repository root, use [the query script](query.py) to look up an annotat
 python docs/failure-review/query.py --result 83dcda50e417
 python docs/failure-review/query.py --label correct_unparsed --group model_config --group output_format
 python docs/failure-review/query.py --current
+python docs/failure-review/query.py --current --label correct_unparsed --group repair_group
 ```
 
 ## Replies on tasks that expected no change
@@ -70,6 +71,8 @@ The revised intent evaluator tries the existing rules first. If an edit is rejec
 The [replay transitions](follow-ups/relaxed-edit-replay.jsonl) record a result ID, its previous judgment, and the current judgment or pass. They include all 171 trials in the former disallowed-edit group and any other trial whose parser or exact-match outcome changed. The current query applies these transitions, the completed-blank rule, and the three saved replacement runs.
 
 Of the 171, 139 pass and 32 move to correct but unparsed. There are 27 with text the parser still cannot read as a complete patch and five with paths it cannot resolve. One additional no-op reply passes because its numeric change is zero. The validator now applies 63 other wrong edits and 157 other wrong no-op edits, and the resulting states still fail. Another 165 retain their failures with a different rejection reason. The current tally is 58,853 exact and 5,947 failures across 64,800 trials.
+
+The [single-rule candidate review](follow-ups/unparsed-rule-candidates.md) groups the 617 current correct but unparsed replies by independently tested parser fixes and leftovers.
 
 ## Review rules
 
