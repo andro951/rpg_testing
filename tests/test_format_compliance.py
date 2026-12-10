@@ -216,6 +216,10 @@ class FormatComplianceTests(unittest.TestCase):
         refused = {**call, 'refusal': 'I refuse.'}
         self.assertEqual(assess_record({**record, 'calls': [refused]})['objective_outcome'],
                          'INCONCLUSIVE')
+        variant['result']['evaluator']['fingerprint'] = (
+            'c71db6accfac0cfb6f5f40d3e42b541670f89d233b471da3ee5fddd4ed56e5ce')
+        self.assertTrue(execute(test, variant, Backend('[]'))['score']['exact_match'])
+        self.assertFalse(execute(test, variant, Backend(''))['score']['exact_match'])
 
 
 if __name__ == '__main__':

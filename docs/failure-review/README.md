@@ -19,6 +19,8 @@ The archive copy of Luna's `s17_large_integers__copy__path_list` trial (`full_pa
 
 The [hosted refusal follow-up](follow-ups/luna-none-refusal.json) returned the exact edit on a new attempt. A [second attempt](follow-ups/luna-none-refusal-confirmation.json) confirmed it. Follow-ups are separate observations from the frozen replay.
 
+The [Qwen 9B timeout follow-up](follow-ups/9b-m-follow-up.json) completed under the original limits. It clearly said to leave the state unchanged, and the intent parser rejected the prose.
+
 | Model configuration | Exact | Non-passes | No usable reply |
 | --- | ---: | ---: | ---: |
 | `2b` · Qwen 2B Q8 | 4,717 | 2,483 | 340 |
@@ -33,7 +35,7 @@ The [hosted refusal follow-up](follow-ups/luna-none-refusal.json) returned the e
 
 ## Completed blank replies
 
-The intent evaluator now reads an empty or invisible-only text reply as an empty patch when the answer call completed normally. A blank reply leaves the starting state as-is and passes intent scoring only when that state is the expected final state. Strict formatting still rejects blank replies. Applying this rule to the frozen replay adds 580 exact results, for 58,712 of 64,800 (90.60%). The gains are 556 for Qwen VL 8B, 23 for Qwen 9B Q4_K_M, and one for Luna with reasoning off. The table above and the original review annotations describe the frozen replay.
+The new intent evaluator configuration reads an empty or invisible-only text reply as an empty patch when the answer call completed normally. A blank reply leaves the starting state as-is and passes intent scoring only when that state is the expected final state. Strict formatting still rejects blank replies. Applying this rule to the frozen replay adds 580 exact results, for 58,712 of 64,800 (90.60%). The gains are 556 for Qwen VL 8B, 23 for Qwen 9B Q4_K_M, and one for Luna with reasoning off. Compile new definitions with the current evaluator configuration to enable the rule. The prior pinned definitions still use their original scoring, as do the table above and the review annotations.
 
 ## Find a case
 

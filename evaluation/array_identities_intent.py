@@ -441,10 +441,17 @@ def expected_patch_diagnostic(test, variant, normalized):
 
 
 def validate_selection(test, variant):
+    """Validate the contract and return whether it supports completed blank replies."""
     result = variant.get('result', {})
     selected = result.get('evaluator')
-    if selected != configuration():
-        raise ValueError('Unknown or stale schema-free evaluator; explicitly compile a new evaluator configuration')
+    current = configuration()
+    supports_blank = selected == current
+    if not supports_blank:
+        from workbench.domain import read_json
+        review = read_json(Path(__file__).resolve().parents[1] / 'workbench/operational-source-compatibility.json')
+        historical = review.get('historical_array_identity_evaluators', {}).get(current['fingerprint'], [])
+        if not any(selected == {'version': VERSION, 'fingerprint': pin} for pin in historical):
+            raise ValueError('Unknown or stale schema-free evaluator; explicitly compile a new evaluator configuration')
     if result.get('representation') != 'dot_patch_v1':
         raise ValueError(VERSION + ' requires canonical dot_patch_v1 results')
     if result.get('output_format', 'json_dot') not in OUTPUT_FORMATS:
@@ -460,3 +467,4 @@ def validate_selection(test, variant):
     final = next((step for step in walk(variant.get('steps', [])) if step['id'] == result.get('step')), None)
     if final is None or final.get('type') != 'generate' or final.get('output', {}).get('type', 'text') != 'text':
         raise ValueError('Schema-free evaluation requires a text final generation step')
+    return supports_blank
