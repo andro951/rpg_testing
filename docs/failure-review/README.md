@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 1,452 |
-| Remaining | 5,216 |
+| Manually reviewed | 1,471 |
+| Remaining | 5,197 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -51,7 +51,7 @@ The workspace packet reader uses the local `five-format-review-index` built duri
 1. Use `failure-review-batch.py list` to find pending cases. Filter by `--model` and `--case` as needed.
 2. Use `failure-review-batch.py blind --case PREFIX --limit 24`. Read each reply with its task, initial state, and run evidence. Use `reply --trial N` to inspect an entire partial call where the packet shows excerpts.
 3. After recording your interpretation, use `failure-review-batch.py expected` to compare it with the saved expected-state change. Keep the same packet open until recording the batch.
-4. Write one line per manually judged trial with the packet position, taxonomy label, comma-delimited tags, and explanation separated by pipes. Use `failure-review-batch.py record --submitted FILE --batch N` to save the explicit judgments by trial ID.
+4. Write the packet position, taxonomy label, comma-delimited tags, and explanation separated by pipes. You can list multiple individually inspected positions separated by commas when the same judgment and case-specific explanation apply. Use `failure-review-batch.py record --submitted FILE --batch N` to save the explicit judgments by trial ID.
 5. Run `validate-five-format-review.py` against the committed roster and all batch files. Refresh this summary and push the batch. Add `--require-complete` to verify final coverage.
 
 ## Manual checkpoints
@@ -134,11 +134,12 @@ The workspace packet reader uses the local `five-format-review-index` built duri
 - [Batch 076](batch-076.jsonl) covers 21 trials (`2b`).
 - [Batch 077](batch-077.jsonl) covers 7 trials (`2b`).
 - [Batch 078](batch-078.jsonl) covers 21 trials (`2b`).
+- [Batch 079](batch-079.jsonl) covers 19 trials (`2b`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 1,027, `runaway_reply` 200, `correct_unparsed` 112, `state_equivalent_disallowed_edit` 73, `blank_reply` 16, `correct_ambiguous` 15, `ambiguous_no_correct_reading` 5, `no_edit_specified` 4. |
-| Model configuration | `2b` 1,311, `luna-medium` 33, `vl8b` 28, `4b` 21, `9b-m` 18, `luna-none` 16, `9b-s` 13, `perchance` 8, `sol` 4. |
-| Output format | `typed_lines` 520, `literal_line` 275, `path_list` 257, `json_slash` 218, `json_dot` 182. |
+| Primary label | `wrong_edit` 1,044, `runaway_reply` 202, `correct_unparsed` 112, `state_equivalent_disallowed_edit` 73, `blank_reply` 16, `correct_ambiguous` 15, `ambiguous_no_correct_reading` 5, `no_edit_specified` 4. |
+| Model configuration | `2b` 1,330, `luna-medium` 33, `vl8b` 28, `4b` 21, `9b-m` 18, `luna-none` 16, `9b-s` 13, `perchance` 8, `sol` 4. |
+| Output format | `typed_lines` 530, `literal_line` 279, `path_list` 262, `json_slash` 218, `json_dot` 182. |
