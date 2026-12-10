@@ -1,21 +1,26 @@
 // DAIL rebuild: complete edit signatures, shared paths and values.
 // No recognizer from intent-parser-js or the Python parser is used.
-program : layout* (fence | no_op | sequence | open_program)? layout* closer* layout*
+program : layout* (fence | no_op | acknowledged_sequence | sequence | open_program)? layout* closer* layout*
 open_program : LB layout* (sequence | open_program) layout* | LC layout* (sequence | open_program) layout* | LP layout* (sequence | open_program) layout*
 closer : RB | RC | RP
 fence : FENCE layout* (no_op | sequence)? layout* FENCE
 no_op : NONE | NO_CHANGE (AUX? NOOP_QUALIFIER)?
 sequence : statement (layout* statement)*
-statement : line_write | line_transfer | collection_remove | line_remove | generic_write | generic_transfer | generic_remove | assignment | group
+statement : scoped_field_write | line_write | line_transfer | collection_remove | line_remove | grouped_assignment | generic_write | generic_transfer | generic_remove | assignment | group
 // Groups recursively contain operations; an empty group is an explicit no-op.
 group : LB layout* sequence? layout* RB | LC layout* sequence? layout* RC | LP layout* sequence? layout* RP
+acknowledged_sequence : ACK NL+ sequence
+scoped_field_write : write_name broad_path COLON field_piece COLON (line_value | bare_line_value)
+field_piece : WORD | STRING | ACK
+bare_line_value : (WORD | ACK)+
 line_write : header_write | inline_write
-header_write : write_name COLON broad_path NL+ line_value
+header_write : write_name COLON broad_path NL+ (line_value | bare_line_value)
 inline_write : write_name broad_path COLON line_value
 line_transfer : transfer_name COLON broad_path NL+ TO COLON broad_path | transfer_name broad_path ARROW broad_path
 line_remove : header_remove | inline_remove
 header_remove : remove_name COLON broad_path
 inline_remove : remove_name broad_path
+grouped_assignment : grouped_path (COLON | EQUAL) line_value
 assignment : broad_path (COLON | EQUAL) line_value
 collection_remove : remove_name broad_path COLON selector
 selector : STRING | NUMBER | BOOL | NULL
@@ -49,18 +54,19 @@ destination_part : ((TO | PATH) glue)? path
 value_part : (VALUE glue)? value | line_value
 line_value : text_value | NUMBER_TYPE COLON NUMBER | BOOLEAN_TYPE COLON BOOL | NULL_TYPE COLON NULL? | OBJECT_TYPE COLON object? | LIST_TYPE COLON array? | JSON_TYPE COLON value | VALUE COLON value | value
 text_value : TEXT_TYPE COLON text_atom*
-text_atom : NO_CHANGE | AUX | NOOP_QUALIFIER | ROOT | STRING | WORD | NUMBER | BOOL | NULL | WRITE | REMOVE | TRANSFER | NONE | TEXT_TYPE | NUMBER_TYPE | BOOLEAN_TYPE | OBJECT_TYPE | LIST_TYPE | JSON_TYPE | NULL_TYPE | OP_LABEL | PATH | FROM | TO | VALUE | FENCE | ARROW | EQUAL | COLON | COMMA | SEMI | LB | RB | LC | RC | LP | RP | SEP | DOT_END | ORPHAN_QUOTE | RAW
+text_atom : ACK | NO_CHANGE | AUX | NOOP_QUALIFIER | ROOT | STRING | WORD | NUMBER | BOOL | NULL | WRITE | REMOVE | TRANSFER | NONE | TEXT_TYPE | NUMBER_TYPE | BOOLEAN_TYPE | OBJECT_TYPE | LIST_TYPE | JSON_TYPE | NULL_TYPE | OP_LABEL | PATH | FROM | TO | VALUE | FENCE | ARROW | EQUAL | COLON | COMMA | SEMI | LB | RB | LC | RC | LP | RP | SEP | DOT_END | ORPHAN_QUOTE | RAW
 // A path string is recursively recognized by the path entry point after decoding.
 path : grouped_path | scalar_path
 broad_path : grouped_path | broad_scalar_path
 grouped_path : LB soft* path_items? soft* RB | LP soft* path_items? soft* RP | LC soft* path_items? soft* RC
 path_items : broad_piece ((COMMA | SEP | soft+) broad_piece)*
-scalar_path : SEP? path_piece (SEP path_piece)* ORPHAN_QUOTE?
-broad_scalar_path : SEP? broad_piece (SEP broad_piece)* ORPHAN_QUOTE?
+scalar_path : SEP? path_piece (SEP path_piece | bracket_selector)* ORPHAN_QUOTE?
+broad_scalar_path : SEP? broad_piece (SEP broad_piece | bracket_selector)* ORPHAN_QUOTE?
+bracket_selector : LB selector RB
 broad_piece : broad_path_piece+
 broad_path_piece : path_piece | label_piece
 label_piece : TEXT_TYPE | NUMBER_TYPE | BOOLEAN_TYPE | OBJECT_TYPE | LIST_TYPE | JSON_TYPE | NULL_TYPE | OP_LABEL | PATH | FROM | TO | VALUE
-path_piece : NO_CHANGE | AUX | NOOP_QUALIFIER | ROOT | STRING | WORD | NUMBER | BOOL | NULL | WRITE | REMOVE | TRANSFER | NONE
+path_piece : ACK | NO_CHANGE | AUX | NOOP_QUALIFIER | ROOT | STRING | WORD | NUMBER | BOOL | NULL | WRITE | REMOVE | TRANSFER | NONE
 path_source : scalar_path
 broad_path_source : broad_scalar_path
 // Quoted punctuation and nested values are parsed before formatting punctuation.
@@ -68,7 +74,7 @@ value : object | array | STRING | NUMBER | BOOL | NULL | WRITE | REMOVE | TRANSF
 object : LC soft* members? soft* RC
 members : member (COMMA soft* member)* COMMA?
 member : key soft* COLON soft* value
-key : NO_CHANGE | AUX | NOOP_QUALIFIER | ROOT | STRING | WORD | OP_LABEL | PATH | FROM | TO | VALUE | WRITE | REMOVE | TRANSFER | NONE | BOOL | NULL | TEXT_TYPE | NUMBER_TYPE | BOOLEAN_TYPE | OBJECT_TYPE | LIST_TYPE | JSON_TYPE | NULL_TYPE
+key : ACK | NO_CHANGE | AUX | NOOP_QUALIFIER | ROOT | STRING | WORD | OP_LABEL | PATH | FROM | TO | VALUE | WRITE | REMOVE | TRANSFER | NONE | BOOL | NULL | TEXT_TYPE | NUMBER_TYPE | BOOLEAN_TYPE | OBJECT_TYPE | LIST_TYPE | JSON_TYPE | NULL_TYPE
 array : LB soft* elements? soft* RB
 elements : value (COMMA soft* value)* COMMA?
 glue : soft* (COLON | EQUAL | ARROW) soft*
@@ -92,6 +98,7 @@ NULL_TYPE : /null\b(?=[ \t]*:)/i (KEEP)
 WRITE : /"(?:update|set|replace|add|append|insert|change)"|'(?:update|set|replace|add|append|insert|change)'|(?:update|set|replace|add|append|insert|change)\b/i (KEEP)
 REMOVE : /"(?:remove|delete)"|'(?:remove|delete)'|(?:remove|delete)\b/i (KEEP)
 TRANSFER : /"(?:move|copy)"|'(?:move|copy)'|(?:move|copy)\b/i (KEEP)
+ACK : /yes\b(?=[ \t]*[\r\n])/i (KEEP)
 NO_CHANGE : /no[ _-]?changes?\b/i (KEEP)
 AUX : /(?:is|are)\b/i (KEEP)
 NOOP_QUALIFIER : /(?:needed|required)\b/i (KEEP)

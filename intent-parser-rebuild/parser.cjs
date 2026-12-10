@@ -46,9 +46,11 @@ function decodePercent(s) { if (s === '%_')
 function piece(t) { if (!t || t.kind !== 'lexeme')
     throw Error('Invalid path component'); const q = /^["']/.test(t.raw); const v = q ? quoted(t.raw) : t.type === 'NUMBER' ? number(t.raw) : t.type === 'BOOL' ? t.raw.toLowerCase() === 'true' : t.type === 'NULL' ? null : decodePercent(t.raw); return { value: v, raw: t.raw, quoted: q, typed: q || ['NUMBER', 'BOOL', 'NULL'].includes(t.type), explicit: q || t.raw.includes('%') }; }
 function pathRef(pieces, grouped = false, separators = [], typedScalars = false) {
-    const typedList = grouped && pieces.some(piece => piece.quoted);
-    const typedParts = pieces.map(piece => typedList || (typedScalars && piece.typed));
-    const root = pieces[0] && !pieces[0].quoted && ['root', '<root>'].includes(pieces[0].raw)
+    const typedList = grouped && pieces.some(piece => piece.quoted) && pieces.every(piece => piece.typed);
+    // A group containing a bare name uses textual selectors throughout; a
+    // JSON-like list composed only of quoted/scalar atoms retains their types.
+    const typedParts = pieces.map(piece => typedList || piece.bracketSelector || (typedScalars && piece.typed));
+    const root = pieces[0] && !pieces[0].quoted && ['root', '<root>', 'dot'].includes(pieces[0].raw)
         ? { display_root: pieces[0].raw } : {};
     return {
         ...root,
@@ -57,7 +59,8 @@ function pathRef(pieces, grouped = false, separators = [], typedScalars = false)
         // conversion is used only when the grammar selected the typed codec.
         parts: pieces.map((piece, index) => (piece.quoted || typedParts[index]) ? piece.value : decodePercent(piece.raw)),
         typed_parts: typedParts,
-        explicit_parts: pieces.map(piece => piece.explicit || grouped),
+        explicit_parts: pieces.map(piece => Boolean(piece.explicit || grouped || piece.bracketSelector)),
+        quoted_parts: pieces.map(piece => piece.quoted),
         separators,
         grouped,
     };
@@ -124,9 +127,12 @@ function chooseFields(children, kind) {
     return out;
 }
 const handlers = {};
-for (const token of ['STRING', 'NUMBER', 'BOOL', 'NULL', 'WRITE', 'REMOVE', 'TRANSFER', 'NONE', 'NO_CHANGE', 'AUX', 'NOOP_QUALIFIER', 'ROOT', 'WORD', 'SEP', 'OP_LABEL', 'PATH', 'FROM', 'TO', 'VALUE', 'NUMBER_TYPE', 'BOOLEAN_TYPE', 'OBJECT_TYPE', 'LIST_TYPE', 'JSON_TYPE', 'NULL_TYPE', 'TEXT_TYPE'])
+for (const token of ['ACK', 'STRING', 'NUMBER', 'BOOL', 'NULL', 'WRITE', 'REMOVE', 'TRANSFER', 'NONE', 'NO_CHANGE', 'AUX', 'NOOP_QUALIFIER', 'ROOT', 'WORD', 'SEP', 'OP_LABEL', 'PATH', 'FROM', 'TO', 'VALUE', 'NUMBER_TYPE', 'BOOLEAN_TYPE', 'OBJECT_TYPE', 'LIST_TYPE', 'JSON_TYPE', 'NULL_TYPE', 'TEXT_TYPE'])
     handlers['token:' + token] = (v, t) => textToken(t);
 handlers.label_piece = handlers.path_piece = cs => ({ ...piece(flatten(cs)[0]), kind: 'piece' });
+handlers.field_piece = cs => ({ ...piece(flatten(cs)[0]), kind: 'piece' });
+handlers.bare_line_value = (cs, n, ctx) => wrapValue(ctx.source.slice(n.start, n.end));
+handlers.bracket_selector = cs => { const value = flatten(cs).find(x => x?.kind === 'value').value; return {kind:'piece', value, raw:JSON.stringify(value), typed:true, quoted:typeof value === 'string', explicit:true, bracketSelector:true}; };
 handlers.broad_path_piece = cs => flatten(cs)[0];
 handlers.broad_piece = (cs, node, ctx) => { const ps = flatten(cs); if (ps.length === 1)
     return ps[0]; if (ps.some(p => p.quoted))
@@ -207,6 +213,12 @@ function writeLine(cs, header) {
     }
     return chooseFields([xs.find(x => x?.kind === 'verb'), role('path', xs.find(x => x?.kind === 'path'), true), role('value', v, true)], 'write');
 }
+handlers.scoped_field_write = cs => {
+    const xs = flatten(cs), target = xs.find(x => x?.kind === 'path'), field = xs.find(x => x?.kind === 'piece');
+    const ref = target.reference;
+    const appended = {kind:'path', reference:{...ref, parts:[...ref.parts,field.value], typed_parts:[...ref.typed_parts,false], explicit_parts:[...ref.explicit_parts,true], quoted_parts:[...(ref.quoted_parts || ref.parts.map(()=>false)),field.quoted]}};
+    return chooseFields([xs.find(x=>x?.kind==='verb'),role('path',appended,true),role('value',xs.find(x=>x?.kind==='value'),true)], 'write');
+};
 handlers.header_write = cs => writeLine(cs, true);
 handlers.inline_write = cs => writeLine(cs, false);
 handlers.line_write = cs => flatten(cs)[0];
@@ -216,11 +228,11 @@ handlers.header_remove = cs => removeLine(cs, true);
 handlers.inline_remove = cs => removeLine(cs, false);
 handlers.line_remove = cs => flatten(cs)[0];
 handlers.line_transfer = cs => { const xs = flatten(cs), paths = xs.filter(x => x?.kind === 'path'); return { op: xs.find(x => x?.kind === 'verb').name, from: paths[0].reference, to: paths[1].reference }; };
-handlers.assignment = cs => { const xs = flatten(cs), p = xs.find(x => x?.kind === 'path'), v = xs.find(x => x?.kind === 'value'); return { op: 'update', path: p.reference, value: v.textCodecPending ? decodeInlineText(v.value) : asValue(v) }; };
+handlers.grouped_assignment = handlers.assignment = cs => { const xs = flatten(cs), p = xs.find(x => x?.kind === 'path'), v = xs.find(x => x?.kind === 'value'); return { op: 'update', path: p.reference, value: v.textCodecPending ? decodeInlineText(v.value) : asValue(v) }; };
 handlers.selector = cs => wrapValue(lexicalValue(flatten(cs)[0]));
 handlers.collection_remove = cs => { const xs = flatten(cs), p = xs.find(x => x?.kind === 'path'), v = xs.find(x => x?.kind === 'value'); return { op: 'remove', path: { ...p.reference, parts: [...p.reference.parts, asValue(v)], typed_parts: [...p.reference.typed_parts, true], explicit_parts: [...p.reference.explicit_parts, true] } }; };
 handlers.statement = cs => flatten(cs);
-handlers.sequence = handlers.group = handlers.open_program = handlers.fence = handlers.program = cs => flatten(cs).filter(x => x && typeof x === 'object' && (Object.hasOwn(x, 'op') || Object.hasOwn(x, 'alternatives')));
+handlers.acknowledged_sequence = handlers.sequence = handlers.group = handlers.open_program = handlers.fence = handlers.program = cs => flatten(cs).filter(x => x && typeof x === 'object' && (Object.hasOwn(x, 'op') || Object.hasOwn(x, 'alternatives')));
 handlers.no_op = () => [];
 function hasExplicitEmpty(node) { if (!node || typeof node !== 'object')
     return false; if (node.rule === 'no_op' || node.rule === 'group')

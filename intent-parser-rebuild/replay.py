@@ -102,6 +102,8 @@ def main():
     cli.add_argument('--max-seconds',type=float,default=2400)
     cli.add_argument('--reply-timeout',type=float,default=5)
     cli.add_argument('--skip-baseline',action='store_true')
+    cli.add_argument('--baseline-replay', type=Path,
+                     help='Reuse verified legacy-reference outcomes from an unchanged corpus; the new parser still runs on every saved reply')
     args=cli.parse_args()
     started=time.monotonic()
     corpus=Path(args.corpus)
@@ -121,6 +123,29 @@ def main():
                        for path in dependency_paths}
     cases=json.load(gzip.open(corpus/'cases.json.gz','rt'))
     rows=list(read_jsonl(corpus/'replies.jsonl.gz'))
+    baseline_cache = None
+    baseline_cache_provenance = None
+    if args.baseline_replay:
+        if args.skip_baseline:
+            cli.error('--baseline-replay and --skip-baseline are mutually exclusive')
+        previous_summary = json.loads((args.baseline_replay.parent/'summary.json').read_text())
+        if previous_summary['corpus_source_sha256'] != corpus_hashes:
+            raise ValueError('Cached baseline corpus differs from current replay input')
+        previous_rows = list(read_jsonl(args.baseline_replay))
+        baseline_cache = {row['result_id']:row for row in previous_rows}
+        if len(baseline_cache) != len(previous_rows) or set(baseline_cache) != {row['result_id'] for row in rows}:
+            raise ValueError('Cached baseline result ID roster differs from corpus')
+        for row in rows:
+            previous = baseline_cache[row['result_id']]
+            for field in ('case_id','model_config','variant_id','output_format','reply_sha256'):
+                if previous.get(field) != row.get(field):
+                    raise ValueError('Cached baseline metadata differs: '+row['result_id']+':'+field)
+            if isinstance(row.get('reply'),str) and 'baseline_replay_exact' not in previous:
+                raise ValueError('Cached baseline lacks legacy reference outcome: '+row['result_id'])
+        baseline_cache_provenance = {'path':str(args.baseline_replay),
+            'sha256':hashlib.sha256(args.baseline_replay.read_bytes()).hexdigest(),
+            'verified_same_corpus':True,
+            'scope':'Legacy-reference fields only; all available replies rerun through the current parser and application'}
     if args.starter:
         ids={r['result_id'] for r in read_jsonl(HERE/'starter/replies.jsonl.gz')}
         rows=[r for r in rows if r['result_id'] in ids]
@@ -160,7 +185,11 @@ def main():
                     outcome.update(status='inaccessible_reply',new_exact=None,error='Saved evidence contains no selected textual reply')
                 else:
                     if not args.skip_baseline:
-                        outcome.update(baseline(row,case))
+                        if baseline_cache is None:
+                            outcome.update(baseline(row,case))
+                        else:
+                            outcome.update({key:value for key,value in baseline_cache[row['result_id']].items()
+                                            if key.startswith('baseline_') and key not in ('baseline_exact','baseline_label')})
                         if outcome['baseline_replay_exact'] != outcome['baseline_exact']:
                             baseline_mismatches.append(row['result_id'])
                     parsed=worker.parse(row,case)
@@ -215,6 +244,7 @@ def main():
              'runtime':{'python':sys.version.split()[0],
                         'node':subprocess.check_output(['node','--version'],text=True).strip()},
              'baseline_mismatches':baseline_mismatches,
+             'legacy_baseline_cache':baseline_cache_provenance,
              'complete':counts['replayed']==64800,
              'cohort_coverage_complete':len(rows)==64800 and len({r['result_id'] for r in outcomes})==64800,
              'eligible_reply_replay_complete':counts['replayed']==sum(isinstance(r.get('reply'),str) and r.get('reply_completed') is True for r in rows),

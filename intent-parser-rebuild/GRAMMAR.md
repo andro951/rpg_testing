@@ -40,6 +40,10 @@ not select a recognizer or change operation semantics.
 | Values | Recursive objects and arrays, strings, finite numbers, booleans, and null |
 | Line values | `text`, `number`, `boolean`, `null`, `object`, `list`, `json`, and `value` labels; `null:` and `null: null` both denote null |
 | Assignment | A complete `path : value` or `path = value` is an assignment |
+| Scoped field assignment | `set record_path : field : value` appends the explicitly supplied field; reserved value-type labels retain their existing meaning |
+| Bracket suffix | A scalar path may contain a typed selector suffix such as `items[0].name`; existing identity and approved positional-fallback rules determine application |
+| Bare value line | A bare string is allowed after an explicit write header; its complete value is supplied by the reply |
+| Acknowledgment | A standalone `Yes` line may precede a complete operation sequence; explanations and partial commands remain rejected |
 | Collection removal | `remove collection : scalar` appends the explicit scalar selector to the collection path |
 | Groups | Operation groups recurse independently of value containers |
 | Neutral wrappers | The root can recognize a missing final outer operation wrapper or extra outer closers; nested value structure is still required |
@@ -97,15 +101,19 @@ interchangeable at both the leading marker and every internal boundary.
 Quotes inside a nonleading textual scalar path protect literal component
 contents without changing its codec: `values."5"` uses the text selector `5`,
 which can match a unique numeric identity by its textual spelling. A prefixed
-path `/values/"5"` instead names the JSON string `"5"`. Explicitly quoted/typed
-component lists retain their JSON types. If both numeric `5` and string `"5"`
+path `/values/"5"` instead names the JSON string `"5"`. JSON-like component lists consisting entirely of quoted strings and JSON scalar
+atoms retain their types, including `["values",1]` and `["values","5"]`.
+A grouped path containing a bare name, such as `[values,"5"]`, instead uses
+textual selectors throughout. Quotes protect the component's contents without
+coercing a payload value. Wholly unquoted groups preserve their existing textual
+interpretation. If both numeric `5` and string `"5"`
 would match the textual selector, the application rejects the ambiguity. This preserves the
 benchmark distinction between numeric selectors, numeric-looking string IDs,
 and zero-prefixed string IDs.
 
-An unquoted leading `root` or `<root>` has explicit `display_root` metadata. The
+An unquoted leading `root`, `<root>`, or `dot` has explicit `display_root` metadata. The
 application layer removes that marker only when the current object does not
-have that real property. A quoted component named `root` is always literal.
+have that real property. A quoted component named `root` or `dot` is always literal.
 
 Transport-confirmed blank replies are handled before grammar recognition using
 the existing receipt-completion policy: only `reply_completed: true` and text
@@ -117,9 +125,17 @@ punctuation-only replies do not silently become no-ops.
 
 The parser consumes the whole reply. It does not extract a command from an
 explanation, search for an answer in prose, repair an incorrect ID from an
-expected answer, search all collections for a missing source path, or turn a
-quoted numeric string into a numeric value. Grammar error text is diagnostic
-evidence, not a manual classification.
+expected answer, or coerce a quoted payload into a different JSON type. Grammar
+error text is diagnostic evidence, not a manual classification.
+
+A single-component move/copy source can name a complete element by its declared
+identity without spelling its collection path. The application layer enumerates
+matching elements in declared collections, including nested collections, and
+retains the supplied direct-path interpretation. It does not search arbitrary
+string fields or foreign-key references. Each candidate must form a valid full
+transfer, and multiple materially different valid edits are rejected. Source
+resolution uses only the current sequential state and identity declarations.
+Fully specified source paths retain their existing interpretation.
 
 Unquoted path punctuation follows the new delimiter rule. An old answer that
 requires a terminal unescaped dot to be part of an identity can therefore remain
@@ -138,7 +154,7 @@ is retained as a failed parse, never recorded as a pass.
 From the repository root:
 
 ```sh
-node --test intent-parser-rebuild/tests/parser.test.cjs
+node --test intent-parser-rebuild/tests/parser.test.cjs intent-parser-rebuild/tests/parser-recovery.test.cjs
 python -m unittest discover -s intent-parser-rebuild/tests -p 'test_*.py' -v
 python intent-parser-rebuild/tests/reference_formats.py
 python intent-parser-rebuild/replay.py --corpus intent-parser-rebuild/corpus --output intent-parser-rebuild/results/final
