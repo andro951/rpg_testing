@@ -24,6 +24,7 @@ The new build first passed exact legacy prompt parity, then deliberately removed
 | Follow one model call through scoring | [controller.py](workbench/controller.py) → [scheduler.py](workbench/scheduler.py) → [workflows.py](workbench/workflows.py) → [array_identities_intent.py](evaluation/array_identities_intent.py) / [scoring.py](workbench/scoring.py) |
 | Inspect completed experiments and exact prompts | [experiments/required-scope-v2/](experiments/required-scope-v2/), especially `cohorts/` and `runs/` |
 | Inspect raw model outputs or make reports | [results/](results/), [reporting/README.md](reporting/README.md), [evaluation/README.md](evaluation/README.md) |
+| Inspect the manual review of the five-format CSC 592 replay | [Failure review](docs/failure-review/) |
 | Work on the UI or native model runtime | [workbench/web/](workbench/web/), [server.py](workbench/server.py), [native.py](workbench/native.py) |
 | Work on prompt optimization | [optimization/](optimization/), [full-model-coverage.md](docs/prompt-optimization/full-model-coverage.md) |
 | Identify things to skip as a newcomer | [Historical, superseded and archived material](#historical-superseded-and-archived-material) below |

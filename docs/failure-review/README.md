@@ -1,0 +1,31 @@
+# CSC 592 manual failure review
+
+This review covers the completed replay of `json_dot`, `json_slash`, `literal_line`, `path_list`, and `typed_lines`, replay identifier `4a712c0f1e35f64e112b13ead22bb42f16d4931f26a670bc7bfbd1d96a92198e` (`array-identities-intent-v3`). Retired end-marked lines and other experiments are outside this replay. The 21 newly correct `%20` replies are passes.
+
+## Progress
+
+| Replay summary | Count |
+| --- | ---: |
+| Trials | 64,800 |
+| Exact | 58,132 |
+| Non-passes | 6,668 |
+| Non-passes without a usable reply under the replay's selection rule | 1,364 |
+| Manually reviewed | 0 |
+| Remaining | 6,668 |
+
+These are the completed replay's summary totals. Individual trial identities are being reconciled before the first manual batch. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
+
+## Find a case
+
+Use `result_id` to find the saved receipt. The `model_config`, `case_id`, and `variant_id` fields distinguish the model, explicit-edit task and requested output format, and input presentation and self-review setting. The `original_status` is copied from the saved receipt. `replay_id` identifies the offline replay. The review files contain annotations, with the raw task, starting state, replies, and benchmark scores in the saved evidence.
+
+## Review rules
+
+Use one [primary label](taxonomy.json) and optional tags per trial. Read the task, starting state, reply, and relevant run evidence, and write down what the reply specifies before opening the expected result. Preserve ambiguity even if one interpretation matches the expected result. Compare the described state change using the case's unordered-array convention.
+
+- Two unlabeled paths with two plausible source and destination assignments are `correct_ambiguous` if one assignment is right. If neither is right, use `ambiguous_no_correct_reading`.
+- An exact quoted replacement value followed by stray punctuation can be `correct_unparsed`. A complete, clear edit in plain English can also qualify.
+- An explicit no-op when a change was required is `wrong_edit` with `missing_edit`. A claim like “I updated the inventory” is `no_edit_specified`.
+- Use generation evidence to distinguish a completed blank, a cutoff, uncontrolled output, and an execution failure. A missing bracket alone gives no evidence of truncation. In a reviewed retry chain, only the canonical trial receives an annotation.
+
+Checkpoint counts include only trials with a case-specific manual judgment. Leave unreviewed trials out of the annotations.
