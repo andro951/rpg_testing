@@ -13,7 +13,7 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Manually reviewed | 0 |
 | Remaining | 6,668 |
 
-These are the completed replay's summary totals. The [identity rosters](roster/) currently reconcile 3,701 non-passes across the 2B, 4B, Sol, and both Luna configurations. The remaining model rosters are pending. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
+These are the completed replay's summary totals. The [identity rosters](roster/) currently reconcile 6,604 non-passes across eight configurations. Perchance is pending. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
 The archive copy of Luna's `s17_large_integers__copy__path_list` trial (`full_paths`, result `1042c8b292370c4a8c14a12a6d9ec7b0fd5bb8a112e00627e6a12ecc06b17a37`) records an error with no reply. The canonical receipt under the same result ID is complete and exact. It counts once as a pass.
 
