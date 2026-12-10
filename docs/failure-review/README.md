@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 3,020 |
-| Remaining | 3,648 |
+| Manually reviewed | 3,064 |
+| Remaining | 3,604 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -197,11 +197,13 @@ The workspace packet reader uses the local `five-format-review-index` built duri
 - [Batch 139](batch-139.jsonl) covers 21 trials (`9b-m`).
 - [Batch 140](batch-140.jsonl) covers 24 trials (`9b-m`).
 - [Batch 141](batch-141.jsonl) covers 23 trials (`9b-m`).
+- [Batch 142](batch-142.jsonl) covers 23 trials (`9b-m`).
+- [Batch 143](batch-143.jsonl) covers 21 trials (`9b-m`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 1,154, `correct_unparsed` 901, `blank_reply` 569, `runaway_reply` 288, `state_equivalent_disallowed_edit` 80, `correct_ambiguous` 15, `no_edit_specified` 8, `ambiguous_no_correct_reading` 5. |
-| Model configuration | `2b` 1,330, `vl8b` 787, `9b-s` 486, `9b-m` 312, `4b` 44, `luna-medium` 33, `luna-none` 16, `perchance` 8, `sol` 4. |
-| Output format | `typed_lines` 890, `literal_line` 863, `path_list` 843, `json_slash` 235, `json_dot` 189. |
+| Primary label | `wrong_edit` 1,166, `correct_unparsed` 925, `blank_reply` 572, `runaway_reply` 293, `state_equivalent_disallowed_edit` 80, `correct_ambiguous` 15, `no_edit_specified` 8, `ambiguous_no_correct_reading` 5. |
+| Model configuration | `2b` 1,330, `vl8b` 787, `9b-s` 486, `9b-m` 356, `4b` 44, `luna-medium` 33, `luna-none` 16, `perchance` 8, `sol` 4. |
+| Output format | `typed_lines` 902, `literal_line` 880, `path_list` 855, `json_slash` 237, `json_dot` 190. |
