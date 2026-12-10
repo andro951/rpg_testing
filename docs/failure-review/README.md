@@ -15,6 +15,18 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 
 These are the completed replay's summary totals. Individual trial identities are being reconciled before the first manual batch. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
+| Model configuration | Exact | Non-passes | No usable reply |
+| --- | ---: | ---: | ---: |
+| `2b` · Qwen 2B Q8 | 4,717 | 2,483 | 340 |
+| `4b` · Qwen 4B Q8 | 6,123 | 1,077 | 293 |
+| `9b-s` · Qwen 9B Q4_K_S | 6,453 | 747 | 15 |
+| `9b-m` · Qwen 9B Q4_K_M | 6,196 | 1,004 | 111 |
+| `vl8b` · Qwen VL 8B Q4_K_M | 6,048 | 1,152 | 604 |
+| `perchance` · Perchance Text Generator | 7,136 | 64 | 0 |
+| `sol` · GPT Sol | 7,196 | 4 | 0 |
+| `luna-medium` · GPT Luna, reasoning medium | 7,167 | 33 | 0 |
+| `luna-none` · GPT Luna, reasoning off | 7,096 | 104 | 1 |
+
 ## Find a case
 
 Use `result_id` to find the saved receipt. The `model_config`, `case_id`, and `variant_id` fields distinguish the model, explicit-edit task and requested output format, and input presentation and self-review setting. The `original_status` is copied from the saved receipt. `replay_id` identifies the offline replay. The review files contain annotations, with the raw task, starting state, replies, and benchmark scores in the saved evidence.
