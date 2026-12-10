@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 3,739 |
-| Remaining | 2,929 |
+| Manually reviewed | 3,769 |
+| Remaining | 2,899 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -231,11 +231,13 @@ The workspace packet reader uses the local `five-format-review-index` built duri
 - [Batch 173](batch-173.jsonl) covers 26 trials (`9b-s`).
 - [Batch 174](batch-174.jsonl) covers 9 trials (`9b-s`).
 - [Batch 175](batch-175.jsonl) covers 21 trials (`9b-s`).
+- [Batch 176](batch-176.jsonl) covers 22 trials (`9b-s`).
+- [Batch 177](batch-177.jsonl) covers 8 trials (`9b-s`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 1,605, `correct_unparsed` 1,059, `blank_reply` 572, `runaway_reply` 370, `state_equivalent_disallowed_edit` 97, `correct_ambiguous` 15, `no_edit_specified` 15, `ambiguous_no_correct_reading` 5, `refusal` 1. |
-| Model configuration | `2b` 1,727, `vl8b` 787, `9b-s` 620, `9b-m` 356, `luna-none` 104, `perchance` 64, `4b` 44, `luna-medium` 33, `sol` 4. |
-| Output format | `typed_lines` 1,070, `literal_line` 1,047, `path_list` 995, `json_slash` 340, `json_dot` 287. |
+| Primary label | `wrong_edit` 1,622, `correct_unparsed` 1,071, `blank_reply` 572, `runaway_reply` 370, `state_equivalent_disallowed_edit` 98, `correct_ambiguous` 15, `no_edit_specified` 15, `ambiguous_no_correct_reading` 5, `refusal` 1. |
+| Model configuration | `2b` 1,727, `vl8b` 787, `9b-s` 650, `9b-m` 356, `luna-none` 104, `perchance` 64, `4b` 44, `luna-medium` 33, `sol` 4. |
+| Output format | `typed_lines` 1,076, `literal_line` 1,056, `path_list` 998, `json_slash` 346, `json_dot` 293. |
