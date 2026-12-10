@@ -1,5 +1,13 @@
 # DAIL parser rebuild
 
+## Implementation and replay deliverables
+
+See the [final report](REPORT.md), [grammar and codec rules](GRAMMAR.md),
+[corpus and replay instructions](CORPUS.md), and [manual review method](reviews/README.md).
+The original task specification and baseline evidence below are preserved.
+
+## Original rebuild brief
+
 Build a fresh Database AI Intent Language parser in this folder. Start with an empty grammar and a new implementation. Isaac wants the behavior to come from grammar patterns and reusable token rules. The current parser is a reference for benchmark inputs, output contracts, and lessons from the failures. Put the new grammar, parser, tests, replay runner, judgments, and results in this folder on branch `work/dail-parser-rebuild`.
 
 **Time limit: one hour of wall-clock time for implementation, full replay, verification, and handoff.** Establish access to the replay data and an executable grammar harness early. Run the largest general rules against saved replies as soon as they work, and reserve time for the full replay and updated judgments before the deadline. This task uses saved replies and offline fixtures.

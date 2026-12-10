@@ -79,6 +79,21 @@ class SelectorTypes(unittest.TestCase):
         self.assertEqual(self.apply('/values/1e3', values), [1000])
         self.assertEqual(self.apply('.values/true', values), [True])
 
+    def test_quoted_textual_components_preserve_the_text_codec(self):
+        values = [5, 0, False, None]
+        for source, expected in [('values."5"',5), ('values/"0"',0),
+                                 ('values."false"',False), ('values."null"',None)]:
+            self.assertEqual(self.apply(source, values), [expected])
+        for source in ['/values/"5"', '.values/"0"', '["values","false"]',
+                       '["values","null"]']:
+            for relaxed in [False, True]:
+                with self.assertRaises(ValueError):
+                    self.apply(source, values, relaxed)
+        for source in ['values."5"', 'values/"5"']:
+            for relaxed in [False, True]:
+                with self.assertRaises(ValueError):
+                    self.apply(source, [5, '5'], relaxed)
+
 
 if __name__ == '__main__':
     unittest.main()

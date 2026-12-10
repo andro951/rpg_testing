@@ -94,7 +94,12 @@ numeric scalar atom; its decimal point belongs to that value, preserving the
 established numeric selector meaning. The
 choice follows syntax, never the requested output format. Dot and slash remain
 interchangeable at both the leading marker and every internal boundary.
-Explicitly quoted/typed component lists retain their types. This preserves the
+Quotes inside a nonleading textual scalar path protect literal component
+contents without changing its codec: `values."5"` uses the text selector `5`,
+which can match a unique numeric identity by its textual spelling. A prefixed
+path `/values/"5"` instead names the JSON string `"5"`. Explicitly quoted/typed
+component lists retain their JSON types. If both numeric `5` and string `"5"`
+would match the textual selector, the application rejects the ambiguity. This preserves the
 benchmark distinction between numeric selectors, numeric-looking string IDs,
 and zero-prefixed string IDs.
 

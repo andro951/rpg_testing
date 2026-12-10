@@ -47,7 +47,7 @@ function piece(t) { if (!t || t.kind !== 'lexeme')
     throw Error('Invalid path component'); const q = /^["']/.test(t.raw); const v = q ? quoted(t.raw) : t.type === 'NUMBER' ? number(t.raw) : t.type === 'BOOL' ? t.raw.toLowerCase() === 'true' : t.type === 'NULL' ? null : decodePercent(t.raw); return { value: v, raw: t.raw, quoted: q, typed: q || ['NUMBER', 'BOOL', 'NULL'].includes(t.type), explicit: q || t.raw.includes('%') }; }
 function pathRef(pieces, grouped = false, separators = [], typedScalars = false) {
     const typedList = grouped && pieces.some(piece => piece.quoted);
-    const typedParts = pieces.map(piece => typedList || piece.quoted || (typedScalars && piece.typed));
+    const typedParts = pieces.map(piece => typedList || (typedScalars && piece.typed));
     const root = pieces[0] && !pieces[0].quoted && ['root', '<root>'].includes(pieces[0].raw)
         ? { display_root: pieces[0].raw } : {};
     return {
@@ -55,7 +55,7 @@ function pathRef(pieces, grouped = false, separators = [], typedScalars = false)
         kind: 'components',
         // Text paths select the exact lexical spelling. Number/boolean token
         // conversion is used only when the grammar selected the typed codec.
-        parts: pieces.map((piece, index) => typedParts[index] ? piece.value : decodePercent(piece.raw)),
+        parts: pieces.map((piece, index) => (piece.quoted || typedParts[index]) ? piece.value : decodePercent(piece.raw)),
         typed_parts: typedParts,
         explicit_parts: pieces.map(piece => piece.explicit || grouped),
         separators,

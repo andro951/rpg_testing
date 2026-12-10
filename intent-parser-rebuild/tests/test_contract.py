@@ -102,6 +102,15 @@ class EndToEndContract(unittest.TestCase):
     def test_unknown_field_never_comes_from_expected_state(self):
         self.assertRejected('set missing: 7', {'x': 1})
 
+    def test_textual_decimal_spelling_uses_path_delimiters(self):
+        state = {'values': {'1': {'0': 'x'}, '1.0': 'y'}}
+        expected = {'values': {'1': {'0': 'z'}, '1.0': 'y'}}
+        self.assertEqual(self.apply('set values.1.0: "z"', state), expected)
+        self.assertEqual(self.apply('set values.1/0: "z"', state), expected)
+        literal = {'values': {'1': {'0': 'x'}, '1.0': 'z'}}
+        self.assertEqual(self.apply('set ["values","1.0"]: "z"', state), literal)
+        self.assertEqual(self.apply('set values.1%2E0: "z"', state), literal)
+
 
 if __name__ == '__main__':
     unittest.main()

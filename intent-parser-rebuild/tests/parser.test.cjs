@@ -98,7 +98,8 @@ test('quoted components keep punctuation and Unicode literal; all bare separator
   assert.deepEqual(a.parts, b.parts);
   assert.deepEqual(a.parts, ['ids','42']);
   assert.deepEqual(a.typed_parts, b.typed_parts);
-  assert.equal(parse('remove ids/"42"')[0].path.typed_parts[1], true);
+  assert.equal(parse('remove ids/"42"')[0].path.typed_parts[1], false);
+  assert.equal(parse('remove /ids/"42"')[0].path.typed_parts[1], true);
 });
 
 test('only unquoted explicit root display markers receive root metadata', () => {
