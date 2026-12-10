@@ -1,5 +1,12 @@
 # DAIL parser rebuild
 
+## Latest recovery follow-up
+
+See [RECOVERY_REPORT.md](RECOVERY_REPORT.md) for the December 10 follow-up:
+115 additional exact parser results, 114 additional credited passes, no new
+regressions, and 87 of the 225 actionable unparsed edits recovered. Existing
+manual no-op scoring is preserved without duplicate credit.
+
 ## Implementation and replay deliverables
 
 See the [final report](REPORT.md), [grammar and codec rules](GRAMMAR.md),

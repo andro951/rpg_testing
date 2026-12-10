@@ -112,3 +112,25 @@ python intent-parser-rebuild/checks/verify_replay.py
 This writes `results/final/verification.json` and `breakdown.json`, including
 counts by model, output presentation, input/self-review variant, operation,
 baseline manual label, evidence source, and failure stage.
+
+## Recovery follow-up
+
+The new `results/recovery` snapshot preserves `results/final` and the latter's
+manual no-op scoring overlay. Run the current implementation with:
+
+```sh
+python intent-parser-rebuild/replay.py \
+  --baseline-replay intent-parser-rebuild/results/final/replay.jsonl.gz \
+  --output intent-parser-rebuild/results/recovery
+```
+
+`--baseline-replay` reuses only the prior legacy-reference fields after verifying
+exact corpus hashes, result IDs, and case/model/variant/format/reply metadata.
+Every available reply is still recognized, applied, and scored with the current
+implementation. It is mutually exclusive with `--skip-baseline`. The immutable
+cache path and checksum are recorded in the new summary.
+
+`results/recovery/delta.json` compares against the preceding grammar rebuild;
+`summary.json` retains the original historical baseline comparison. The new
+manual review gate and the inherited manual-score overlay remain separately
+inspectable. See [RECOVERY_REPORT.md](RECOVERY_REPORT.md).

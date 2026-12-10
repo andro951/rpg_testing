@@ -1,5 +1,8 @@
 # DAIL grammar-first rebuild: final report
 
+The subsequent [intent recovery follow-up](RECOVERY_REPORT.md) preserves this
+snapshot and reports its additional implementation, full replay, and judgments.
+
 Report generated 2026-12-10 02:37:51 PM EST. All implementation, evidence, and tooling are under `intent-parser-rebuild/` on `work/dail-parser-rebuild`.
 
 ## Outcome
