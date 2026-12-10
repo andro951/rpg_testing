@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 45 |
-| Remaining | 6,623 |
+| Manually reviewed | 58 |
+| Remaining | 6,610 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -49,3 +49,4 @@ Checkpoint counts include only trials with a case-specific manual judgment. Leav
 - [Batch 001](batch-001.jsonl) covers the four Sol trials. Three were `correct_unparsed` and one was `wrong_edit`. The batch covers two literal-line trials, one path-list trial, and one typed-lines trial.
 - [Batch 002](batch-002.jsonl) covers all 33 GPT Luna trials with medium reasoning. Two were `correct_unparsed` and 31 were `wrong_edit`.
 - [Batch 003](batch-003.jsonl) covers eight Perchance trials. Two were `correct_unparsed` and six were `wrong_edit`.
+- [Batch 004](batch-004.jsonl) covers 13 Qwen 2B trials. Seven were `wrong_edit` and six were `runaway_reply`.
