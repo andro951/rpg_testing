@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 4,600 |
-| Remaining | 2,068 |
+| Manually reviewed | 4,689 |
+| Remaining | 1,979 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -264,11 +264,14 @@ The workspace packet reader uses the local `five-format-review-index` built duri
 - [Batch 206](batch-206.jsonl) covers 28 trials (`9b-m`).
 - [Batch 207](batch-207.jsonl) covers 31 trials (`9b-m`).
 - [Batch 208](batch-208.jsonl) covers 32 trials (`9b-m`).
+- [Batch 209](batch-209.jsonl) covers 25 trials (`9b-m`).
+- [Batch 210](batch-210.jsonl) covers 22 trials (`9b-m`).
+- [Batch 211](batch-211.jsonl) covers 42 trials (`9b-m`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 2,042, `correct_unparsed` 1,371, `blank_reply` 580, `runaway_reply` 424, `state_equivalent_disallowed_edit` 145, `no_edit_specified` 16, `correct_ambiguous` 15, `ambiguous_no_correct_reading` 5, `refusal` 1, `truncated_reply` 1. |
-| Model configuration | `2b` 1,727, `vl8b` 1,152, `9b-s` 747, `9b-m` 725, `luna-none` 104, `perchance` 64, `4b` 44, `luna-medium` 33, `sol` 4. |
-| Output format | `typed_lines` 1,353, `literal_line` 1,286, `path_list` 1,196, `json_slash` 430, `json_dot` 335. |
+| Primary label | `wrong_edit` 2,084, `correct_unparsed` 1,409, `blank_reply` 580, `runaway_reply` 433, `state_equivalent_disallowed_edit` 145, `no_edit_specified` 16, `correct_ambiguous` 15, `ambiguous_no_correct_reading` 5, `refusal` 1, `truncated_reply` 1. |
+| Model configuration | `2b` 1,727, `vl8b` 1,152, `9b-m` 814, `9b-s` 747, `luna-none` 104, `perchance` 64, `4b` 44, `luna-medium` 33, `sol` 4. |
+| Output format | `typed_lines` 1,393, `literal_line` 1,312, `path_list` 1,211, `json_slash` 434, `json_dot` 339. |
