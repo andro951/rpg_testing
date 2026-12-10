@@ -10,6 +10,7 @@ import copy
 import hashlib
 import platform
 import re
+import unicodedata
 from pathlib import Path
 
 from intent_parser.patch import IntentError, assert_json
@@ -361,9 +362,18 @@ def apply_patch(initial_state, patch, array_identities):
     return {'normalized_patch': normalized, 'final_state': state}
 
 
-def normalize_response(raw, initial_state, output_format='json_dot', array_identities=None):
-    """Only text, initial data and explicit collection identity metadata enter."""
-    if type(raw) is not str or not raw.strip():
+def is_blank_reply(raw):
+    """An actual text reply containing no visible content."""
+    return isinstance(raw, str) and all(
+        char.isspace() or unicodedata.category(char) in ('Cc', 'Cf') for char in raw
+    )
+
+
+def normalize_response(raw, initial_state, output_format='json_dot', array_identities=None,
+                       *, reply_completed=False):
+    """Normalize an edit, allowing a blank no-op only for a completed reply."""
+    blank = reply_completed and is_blank_reply(raw)
+    if type(raw) is not str or (not blank and not raw.strip()):
         raise IntentError('A nonempty original textual response is required')
     if output_format not in OUTPUT_FORMATS:
         raise IntentError('Unknown output format: ' + str(output_format))
@@ -371,7 +381,8 @@ def normalize_response(raw, initial_state, output_format='json_dot', array_ident
     state = copy.deepcopy(initial_state)
     validate_data(state, array_identities)
     from .output_formats import decode
-    parsed = decode(raw, output_format, state, identity_context=array_identities)
+    parsed = ({'operations': [], 'diagnostics': {'reader': 'completed_blank_reply'}}
+              if blank else decode(raw, output_format, state, identity_context=array_identities))
     normalized = []
     for operation in parsed['operations']:
         current, state = _choose(state, operation, array_identities)

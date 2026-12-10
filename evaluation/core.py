@@ -135,7 +135,7 @@ def state_checks(report, test, actual):
     report.compare('state.final', expected, actual, 'Final state must equal the fixed oracle, including unchanged data.', scope='final_state')
 
 
-def patch_checks(report, test, variant, raw, validator=None):
+def patch_checks(report, test, variant, raw, validator=None, *, reply_completed=False):
     from .retired_contracts import reason
     retired = reason(variant.get('result', {}))
     if retired:
@@ -151,7 +151,7 @@ def patch_checks(report, test, variant, raw, validator=None):
     evaluator = variant.get('result', {}).get('evaluator')
     if isinstance(evaluator, dict) and evaluator.get('version') in (SCHEMA_FREE, ARRAY_IDENTITIES):
         from workbench.workflows import evaluate
-        score = evaluate(test, variant, {variant['result']['step']: raw})
+        score = evaluate(test, variant, {variant['result']['step']: raw}, reply_completed=reply_completed)
         if score.get('status') == 'configuration_error':
             report.add('intent.configuration', NOT_EVALUATED,
                        'Evaluator configuration error: ' + score.get('error', 'Invalid validator configuration.'),
@@ -414,7 +414,8 @@ def _retired_assessment(test, variant, values, execution, original_score):
             'original_score': copy.deepcopy(original_score), 'raw_outputs': copy.deepcopy(values)}
 
 
-def assess(test, variant, values, *, execution='completed', original_score=None, validator=None):
+def assess(test, variant, values, *, execution='completed', original_score=None, validator=None,
+           reply_completed=True):
     """Evaluate supplied completed values; callers must identify partial/error evidence."""
     from .retired_contracts import reason
     if reason(variant.get('result', {})):
@@ -441,7 +442,8 @@ def assess(test, variant, values, *, execution='completed', original_score=None,
     elif 'expected_state' not in test:
         report.add('state.oracle', NOT_APPLICABLE, 'No fixed final-state oracle.')
     else:
-        patch_checks(report, test, variant, values[result['step']], validator=adapter)
+        patch_checks(report, test, variant, values[result['step']], validator=adapter,
+                     reply_completed=reply_completed)
     for check in variant.get('checks', []):
         actual = values.get(check['step'])
         op = check['operator']
@@ -476,7 +478,8 @@ def steps_by_id(steps):
 
 
 def completed_call(call):
-    return call.get('finish_reason') in {'stop', 'provider_completed'} and not call.get('incomplete')
+    return (call.get('finish_reason') in {'stop', 'provider_completed'}
+            and not any(call.get(key) for key in ('incomplete', 'refusal', 'error')))
 
 
 def trace_checks(variant, calls):
@@ -560,14 +563,24 @@ def assess_record(record, *, validator=None):
         selected = get_validator(validator)
     adapter = selected if selected and selected.applicable(variant.get('result', {}).get('representation')) else None
     execution = 'timeout' if record.get('timed_out') else record.get('status', 'missing')
-    incomplete = any(not completed_call(c) for c in record.get('calls', []))
+    calls = record.get('calls', [])
+    incomplete = any(not completed_call(c) for c in calls)
     if execution == 'completed' and incomplete: execution = 'incomplete'
-    assessment = assess(test, variant, record.get('outputs', {}), execution=execution,
-                        original_score=record.get('score'), validator=validator)
+    outputs = record.get('outputs', {})
+    result_step = variant.get('result', {}).get('step')
+    definitions = steps_by_id(variant.get('steps', []))
+    answer_call = next((call for call in reversed(calls)
+                        if call.get('call_kind') != 'self_review'
+                        and (call.get('step') == result_step or
+                             definitions.get(call.get('step'), {}).get('assign') == result_step)), {})
+    reply_completed = (completed_call(answer_call) and answer_call.get('text') == outputs.get(result_step)
+                       and not any(record.get(key) for key in ('error', 'reason', 'timed_out')))
+    assessment = assess(test, variant, outputs, execution=execution,
+                        original_score=record.get('score'), validator=validator,
+                        reply_completed=reply_completed)
     assessment.update({'case_id': record.get('case_id'), 'source_record_checksum': record.get('sha256'),
                        'model_id': record.get('model_id'), 'repetition': record.get('repetition'),
                        'measurement_valid': record.get('measurement_valid'), 'steps': []})
-    definitions = steps_by_id(variant.get('steps', []))
     reconstructed = {}
     history_checks = Report()
     loops = {}
@@ -618,7 +631,8 @@ def assess_record(record, *, validator=None):
                 r.add('workflow.output_type', FAIL, str(exc))
         elif step['id'] == variant.get('result', {}).get('step') or step.get('assign') == variant.get('result', {}).get('step'):
             if 'expected_state' in test:
-                patch_checks(r, test, variant, call.get('text'), validator=adapter)
+                patch_checks(r, test, variant, call.get('text'), validator=adapter,
+                             reply_completed=call.get('call_kind') != 'self_review')
                 detail['semantic_outcome'] = ('UNSCORED' if any(c.get('parser_gap') or c.get('configuration_error') for c in r.checks) else
                     'FAIL' if any(c['status'] == FAIL and c.get('affects_verdict', True) for c in r.checks) else 'PASS')
         elif step['id'] in variant.get('expected_answers', {}):

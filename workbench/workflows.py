@@ -117,7 +117,7 @@ def condition(rule,values):
     return rule is None or (rule.get('step') in values and equal(values[rule['step']],rule.get('equals')))
 
 
-def evaluate(test,variant,values):
+def evaluate(test,variant,values,*,reply_completed=False):
     result=variant.get('result',{});representation=result.get('representation','answers')
     from evaluation.retired_contracts import reason, configuration_score
     if reason(result):
@@ -140,7 +140,8 @@ def evaluate(test,variant,values):
                 selection_valid=True
                 normalized=host.normalize_response(values.get(result.get('step')),
                     test['source']['initial_state'], result.get('output_format','json_dot') if schema_free else test['state_schema'],
-                    **({'array_identities': test['source'].get('array_identities')} if host is array_identities_intent else {}))
+                    **({'array_identities': test['source'].get('array_identities'),
+                        'reply_completed': reply_completed} if host is array_identities_intent else {}))
                 normalized_response=normalized['normalized_patch']
                 result_score=(host.score_final(test,normalized['final_state']) if schema_free else
                     score_state(test,normalized['final_state'],'state'))
@@ -221,6 +222,8 @@ def execute(test,variant,backend,cancel=None,on_stage=None,repetition=0,on_progr
     from .self_review import enabled, protocol, generate as reviewed_generate
     retry_enabled=enabled(variant)
     values={};calls=[];events=[];cache=variant.get('cache','default');cache_valid=True
+    result_step=variant.get('result', {}).get('step')
+    reply_completed=False
     def units(items):
         total=0
         for item in items:
@@ -234,7 +237,7 @@ def execute(test,variant,backend,cancel=None,on_stage=None,repetition=0,on_progr
     try:
         if cache!='default':backend.clear_cache()
         def run(items,iteration=0):
-            nonlocal cache_valid,completed_units
+            nonlocal cache_valid,completed_units,reply_completed
             for step in items:
                 if cancel and cancel.is_set():raise Cancelled('Stopped by user')
                 if not condition(step.get('when'),values):
@@ -269,6 +272,8 @@ def execute(test,variant,backend,cancel=None,on_stage=None,repetition=0,on_progr
                 if schema is not None:Draft202012Validator(schema).validate(value)
                 values[step['id']]=value
                 if step.get('assign'):values[step['assign']]=value
+                if result_step in (step['id'], step.get('assign')) and result_step is not None:
+                    reply_completed=not any(call.get(key) for key in ('incomplete', 'refusal', 'error'))
                 cached=call.get('cached_tokens')
                 if cache=='off' and cached!=0:cache_valid=False
                 if cache=='on' and len(calls)>1 and (cached is None or cached<variant.get('min_cached_tokens',1)):cache_valid=False
@@ -290,7 +295,8 @@ def execute(test,variant,backend,cancel=None,on_stage=None,repetition=0,on_progr
         cache_valid=(bool(counts) and valid_counts and all(n==0 for n in counts)) if cache=='off' else (len(counts)>1 and valid_counts and counts[0]==0 and all(n>=variant.get('min_cached_tokens',1) for n in counts[1:]))
     if on_progress:on_progress({'step':'scoring','status':'running','completed':total_units,'total':total_units,'percent':95})
     score_started=time.perf_counter()
-    scored={'valid':False,'exact_match':False,'error':error} if error else evaluate(test,variant,values)
+    scored={'valid':False,'exact_match':False,'error':error} if error else evaluate(
+        test,variant,values,reply_completed=reply_completed)
     return {'calls':calls,'step_events':events,'outputs':values,'score':scored,
             'pipeline_seconds':elapsed,'scoring_seconds':time.perf_counter()-score_started,
             'cache_mode':cache,'cache_verified':cache_valid if cache!='default' else None,

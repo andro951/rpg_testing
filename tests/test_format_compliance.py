@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from evaluation.format_compliance import FORMATS, validate
-from evaluation.core import assess
+from evaluation.core import assess, assess_record
 from prompt_builder.builder import compile_test, discover, load_case
 from prompt_builder.reference_output import encode
 from tests.helpers.frozen_templates import compile_test as compile_frozen_test
@@ -188,6 +188,34 @@ class FormatComplianceTests(unittest.TestCase):
         test['expected_state'] = copy.deepcopy(test['source']['initial_state'])
         variant['expected_patch'] = []
         self.assertEqual(evaluate(test,variant,{'patch':'[]'})['format_compliance'],before)
+
+    def test_only_completed_blank_reply_can_be_a_semantic_noop(self):
+        test = compile_frozen_test('update_field', 'json_dot', input_formats=['normal_json'])
+        variant = test['variants'][0]
+        for response in ('', ' \n\t\u200b'):
+            result = execute(test, variant, Backend(response))
+            self.assertTrue(result['score']['valid'])
+            self.assertFalse(result['score']['exact_match'])
+            self.assertFalse(result['score']['format_compliance']['compliant'])
+            self.assertEqual(result['outputs']['patch'], response)
+
+        test['expected_state'] = copy.deepcopy(test['source']['initial_state'])
+        variant['expected_patch'] = []
+        self.assertTrue(execute(test, variant, Backend(''))['score']['exact_match'])
+        self.assertFalse(execute(test, variant, Backend('', finish='length'))['score']['exact_match'])
+        self.assertFalse(execute(test, variant, Backend(None))['score']['exact_match'])
+        self.assertFalse(execute(test, variant, Backend('I refuse.'))['score']['exact_match'])
+        self.assertEqual(assess(test, variant, {'patch': ''})['objective_outcome'], 'PASS')
+        self.assertEqual(assess(test, variant, {'patch': ''}, execution='timeout')['objective_outcome'],
+                         'INCONCLUSIVE')
+        record = {'test_definition': test, 'variant_definition': variant,
+                  'outputs': {'patch': ''}, 'status': 'completed'}
+        self.assertEqual(assess_record(record)['objective_outcome'], 'FAIL')
+        call = {'step': 'patch', 'text': '', 'finish_reason': 'stop'}
+        self.assertEqual(assess_record({**record, 'calls': [call]})['objective_outcome'], 'PASS')
+        refused = {**call, 'refusal': 'I refuse.'}
+        self.assertEqual(assess_record({**record, 'calls': [refused]})['objective_outcome'],
+                         'INCONCLUSIVE')
 
 
 if __name__ == '__main__':
