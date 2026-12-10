@@ -1,0 +1,60 @@
+"""Filter or summarize the manually classified trials in this directory."""
+
+import argparse
+from collections import Counter
+import json
+from pathlib import Path
+
+
+DIRECTORY = Path(__file__).resolve().parent
+GROUP_FIELDS = ("primary_label", "model_config", "output_format", "case_id", "variant_id")
+
+
+def read_annotations():
+    for batch in sorted(DIRECTORY.glob("batch-*.jsonl")):
+        with batch.open(encoding="utf-8") as stream:
+            for line in stream:
+                yield json.loads(line)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--label", help="Exact primary label")
+    parser.add_argument("--model", help="Exact model configuration")
+    parser.add_argument("--format", help="Exact output format")
+    parser.add_argument("--case", help="Case ID prefix")
+    parser.add_argument("--result", help="Result ID prefix")
+    parser.add_argument("--group", action="append", choices=GROUP_FIELDS,
+                        help="Group field. Repeat to cross-tabulate.")
+    parser.add_argument("--rows", action="store_true", help="Print matching annotations as JSONL")
+    args = parser.parse_args()
+
+    filters = {
+        field: value
+        for field, value in (
+            ("primary_label", args.label),
+            ("model_config", args.model),
+            ("output_format", args.format),
+        )
+        if value is not None
+    }
+    matches = (
+        row for row in read_annotations()
+        if all(row[field] == value for field, value in filters.items())
+        and row["case_id"].startswith(args.case or "")
+        and row["result_id"].startswith(args.result or "")
+    )
+    if args.rows or args.result:
+        for row in matches:
+            print(json.dumps(row))
+        return
+
+    fields = args.group or ["primary_label"]
+    counts = Counter(tuple(row[field] for field in fields) for row in matches)
+    print("\t".join([*fields, "count"]))
+    for group, count in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
+        print("\t".join([*group, str(count)]))
+
+
+if __name__ == "__main__":
+    main()

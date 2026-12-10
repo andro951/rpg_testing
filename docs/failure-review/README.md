@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 6,649 |
-| Remaining | 19 |
+| Manually reviewed | 6,668 |
+| Remaining | 0 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -32,6 +32,13 @@ The archive copy of Luna's `s17_large_integers__copy__path_list` trial (`full_pa
 ## Find a case
 
 Use `result_id` to find the saved receipt. The `model_config`, `case_id`, and `variant_id` fields distinguish the model, explicit-edit task and requested output format, and input presentation and self-review setting. The `original_status` is copied from the saved receipt. `replay_id` identifies the offline replay. The review files contain annotations, with the raw task, starting state, replies, and benchmark scores in the saved evidence.
+
+From the repository root, use [the query script](query.py) to look up an annotation or count judgments by model and format. The script reads the saved manual annotations.
+
+```sh
+python docs/failure-review/query.py --result 83dcda50e417
+python docs/failure-review/query.py --label correct_unparsed --group model_config --group output_format
+```
 
 ## Review rules
 
@@ -327,11 +334,12 @@ The workspace packet reader uses the local `five-format-review-index` built duri
 - [Batch 269](batch-269.jsonl) covers 30 trials (`4b`).
 - [Batch 270](batch-270.jsonl) covers 29 trials (`4b`).
 - [Batch 271](batch-271.jsonl) covers 23 trials (`4b`).
+- [Batch 272](batch-272.jsonl) covers 19 trials (`4b`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 3,239, `correct_unparsed` 1,816, `runaway_reply` 782, `blank_reply` 580, `state_equivalent_disallowed_edit` 171, `correct_ambiguous` 35, `no_edit_specified` 18, `ambiguous_no_correct_reading` 5, `refusal` 1, `run_error` 1, `truncated_reply` 1. |
-| Model configuration | `2b` 2,483, `vl8b` 1,152, `4b` 1,058, `9b-m` 1,004, `9b-s` 747, `luna-none` 104, `perchance` 64, `luna-medium` 33, `sol` 4. |
-| Output format | `typed_lines` 2,073, `literal_line` 1,671, `path_list` 1,565, `json_slash` 762, `json_dot` 578. |
+| Primary label | `wrong_edit` 3,253, `correct_unparsed` 1,821, `runaway_reply` 782, `blank_reply` 580, `state_equivalent_disallowed_edit` 171, `correct_ambiguous` 35, `no_edit_specified` 18, `ambiguous_no_correct_reading` 5, `refusal` 1, `run_error` 1, `truncated_reply` 1. |
+| Model configuration | `2b` 2,483, `vl8b` 1,152, `4b` 1,077, `9b-m` 1,004, `9b-s` 747, `luna-none` 104, `perchance` 64, `luna-medium` 33, `sol` 4. |
+| Output format | `typed_lines` 2,083, `literal_line` 1,672, `path_list` 1,567, `json_slash` 765, `json_dot` 581. |
