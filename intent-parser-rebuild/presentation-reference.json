@@ -1,0 +1,56 @@
+{
+  "source": "https://docs.google.com/presentation/d/1SdepC1Fph192CF1RIaHCJib7jj24-AJSaR-KiAF8U-E",
+  "presentation_id": "1SdepC1Fph192CF1RIaHCJib7jj24-AJSaR-KiAF8U-E",
+  "revision_id": "GEbQfDr8QGeeuA",
+  "read_at_utc": "2026-12-10",
+  "slides": [
+    {
+      "number": 14,
+      "id": "dail_13",
+      "title": "Meet DAIL (Pronounced “Dale”)",
+      "text": "Meet DAIL (Pronounced “Dale”)\n\nDatabase AI Intent Language\n\nDAIL’s job - Recognize 5 operations:\nupdate, path, value\nremove, id_path\nadd, array_path, id_value\nmove, array_path, id_path\ncopy, array_path, id_path\n\nid_path - path to an id or object with id\nid_value - id or object with id\narray_path - path to an array"
+    },
+    {
+      "number": 15,
+      "id": "dail_14",
+      "title": "Would you reject it?",
+      "text": "Would you reject it?\n\nAccepted\n\n[\n  {\n    \"op\": \"update\",\n    \"path\": \"/items/coins/count\",\n    \"value\": 2\n  }\n]\n\nRejected by strict validator\n\n[\n  {\n    \"op\": \"update\",\n    \"path\": \"/items/coins/count\",\n    \"value\": 2\n  }"
+    },
+    {
+      "number": 16,
+      "id": "dail_15",
+      "title": "This one?",
+      "text": "This one?\n\nOriginal\n\n[\n  {\n    \"op\": \"update\",\n    \"path\": \"/items/coins/count\",\n    \"value\": 2\n  }\n]\n\nWrong symbols, missing punctuation\n\n[\n  {\n    'update'\n    /items/coins.count\",\n    2\n  }\n]"
+    },
+    {
+      "number": 17,
+      "id": "dail_16",
+      "title": "What about this one?",
+      "text": "What about this one?\n\n2 update /items/coins.count  items/inventory/dagger remove"
+    },
+    {
+      "number": 18,
+      "id": "dail_17",
+      "title": "Rejects ambiguity",
+      "text": "Rejects ambiguity\n\nJSON Object:\n\n{\n  \"update\": \"divide\"\n}\n\nAmbiguous:\n\"update\" \"update\" \"add\"\n\nNot ambiguous:\nop:\"update\" \"update\" value:\"add\""
+    },
+    {
+      "number": 19,
+      "id": "dail_grammar_1",
+      "title": "DAIL’s grammar: operations",
+      "text": "DAIL’s grammar: operations\n\nprog : (TICKS JSON?)? g_start? op_list g_close? TICKS?\nop_list : operation*\noperation : op_2 | op_3\nop_2 : o_name_2 path | path o_name_2 //operation with 2 items\nadd_name : ADD_UPDATE | ADD\nupdate_name : UPDATE | ADD_UPDATE\no_name_2 : REMOVE\nop_3 : add | update | move_copy\nadd : add_name (path value | value path)\n    | path (add_name value | value add_name)\n    | value (path add_name |  add_name path)\nupdate : update_name (path value | value path)\n       | path (update_name value | value update_name)\n       | value (path update_name | update_name path)\nmove_copy : cm_name (ol_arr_path l_path | l_path ol_arr_path)\n          | ol_arr_path (cm_name l_path | l_path cm_name)\n          | l_path (arr_path cm_name | cm_name arr_path)\ncm_name : MOVE | COPY"
+    },
+    {
+      "number": 20,
+      "id": "dail_grammar_2",
+      "title": "DAIL’s grammar: paths and groups",
+      "text": "DAIL’s grammar: paths and groups\n\nol_arr_path : label? arr_path //array path with an optional label\nl_path :  //labeled path\nol_path :  //path with optional label\n\n//These 2 are included so that downstream, we can easily tell\n//what type of object the path must point to.\narr_path : PATH //Must point to an array\npath : PATH //Can be any path\n\ng_open : LPAREN | LBRACE | LBRACKET\ng_close : RPAREN | RBRACE | RBRACKET\n\nSpecial cases grow too fast.\nGrammar is recursive and matches on structure."
+    },
+    {
+      "number": 21,
+      "id": "dail_grammar_3",
+      "title": "DAIL’s grammar: tokens",
+      "text": "DAIL’s grammar: tokens\n\nADD_UPDATE : /add/ //Needs to accept upper or lowercase for any letters\nADD : // //All of the add options\nUPDATE : // //_ _ _ update _\nREMOVE : // //_ _ _ remove _\nMOVE : ...\nCOPE : ...\nLPAREN : /\\(/ (KEEP)\nRPAREN : /\\)/ (KEEP)\nLBRACE : /\\{/ (KEEP)\nRBRACE : /\\}/ (KEEP)\nLBRACKET : /\\[/ (KEEP)\nRBRACKET : /\\]/ (KEEP)\nTICKS : /'+/ (IGNORE) //Or whatever it is for the code block ticks\nJSON : /json/ (IGNORE) //Needs to be upper or lower for any letter\nSTRING : /\"(?:[^\"\\\\\\r\\n]|\\\\.)*\"/ (KEEP)\nNUMBER : /-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/ (KEEP)\nDELIMITER : /=>|->|:|=/ (KEEP)\nWORD : /(?:(?!->)[^\\s\"(){}\\[\\],;:=\\/\\.>])+/ (KEEP)\nPATH_SEPARATOR : /\\.|\\// (KEEP)\nSEP_COMMA : /,/ (KEEP)\nSEMICOLON : /;/ (KEEP)\nHORIZONTAL_SPACE : /[^\\S\\r\\n\\u2028\\u2029]+/ (IGNORE)\nNEWLINE : /\\r\\n|[\\r\\n\\u2028\\u2029]/ (KEEP)"
+    }
+  ]
+}

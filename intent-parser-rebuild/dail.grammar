@@ -1,0 +1,123 @@
+// DAIL rebuild: complete edit signatures, shared paths and values.
+// No recognizer from intent-parser-js or the Python parser is used.
+program : layout* (fence | no_op | sequence | open_program)? layout* closer* layout*
+open_program : LB layout* (sequence | open_program) layout* | LC layout* (sequence | open_program) layout* | LP layout* (sequence | open_program) layout*
+closer : RB | RC | RP
+fence : FENCE layout* (no_op | sequence)? layout* FENCE
+no_op : NONE | NO_CHANGE (AUX? NOOP_QUALIFIER)?
+sequence : statement (layout* statement)*
+statement : line_write | line_transfer | collection_remove | line_remove | generic_write | generic_transfer | generic_remove | assignment | group
+// Groups recursively contain operations; an empty group is an explicit no-op.
+group : LB layout* sequence? layout* RB | LC layout* sequence? layout* RC | LP layout* sequence? layout* RP
+line_write : header_write | inline_write
+header_write : write_name COLON broad_path NL+ line_value
+inline_write : write_name broad_path COLON line_value
+line_transfer : transfer_name COLON broad_path NL+ TO COLON broad_path | transfer_name broad_path ARROW broad_path
+line_remove : header_remove | inline_remove
+header_remove : remove_name COLON broad_path
+inline_remove : remove_name broad_path
+assignment : broad_path (COLON | EQUAL) line_value
+collection_remove : remove_name broad_path COLON selector
+selector : STRING | NUMBER | BOOL | NULL
+// All six role orders are authored in the grammar. Labels are optional.
+generic_write : write_order_0 | write_order_1 | write_order_2 | write_order_3 | write_order_4 | write_order_5
+write_order_0 : write_part gap target_part gap value_part
+write_order_1 : write_part gap value_part gap target_part
+write_order_2 : target_part gap write_part gap value_part
+write_order_3 : target_part gap value_part gap write_part
+write_order_4 : value_part gap write_part gap target_part
+write_order_5 : value_part gap target_part gap write_part
+generic_transfer : transfer_order_0 | transfer_order_1 | transfer_order_2 | transfer_order_3 | transfer_order_4 | transfer_order_5
+transfer_order_0 : transfer_part gap source_part gap destination_part
+transfer_order_1 : transfer_part gap destination_part gap source_part
+transfer_order_2 : source_part gap transfer_part gap destination_part
+transfer_order_3 : source_part gap destination_part gap transfer_part
+transfer_order_4 : destination_part gap transfer_part gap source_part
+transfer_order_5 : destination_part gap source_part gap transfer_part
+generic_remove : remove_order_0 | remove_order_1
+remove_order_0 : remove_part gap target_part
+remove_order_1 : target_part gap remove_part
+write_part : (OP_LABEL glue)? write_name
+remove_part : (OP_LABEL glue)? remove_name
+transfer_part : (OP_LABEL glue)? transfer_name
+write_name : WRITE
+remove_name : REMOVE
+transfer_name : TRANSFER
+target_part : (PATH glue)? path
+source_part : ((FROM | PATH) glue)? path
+destination_part : ((TO | PATH) glue)? path
+value_part : (VALUE glue)? value | line_value
+line_value : text_value | NUMBER_TYPE COLON NUMBER | BOOLEAN_TYPE COLON BOOL | NULL_TYPE COLON | OBJECT_TYPE COLON object? | LIST_TYPE COLON array? | JSON_TYPE COLON value | VALUE COLON value | value
+text_value : TEXT_TYPE COLON text_atom*
+text_atom : NO_CHANGE | AUX | NOOP_QUALIFIER | ROOT | STRING | WORD | NUMBER | BOOL | NULL | WRITE | REMOVE | TRANSFER | NONE | TEXT_TYPE | NUMBER_TYPE | BOOLEAN_TYPE | OBJECT_TYPE | LIST_TYPE | JSON_TYPE | NULL_TYPE | OP_LABEL | PATH | FROM | TO | VALUE | FENCE | ARROW | EQUAL | COLON | COMMA | SEMI | LB | RB | LC | RC | LP | RP | SEP | DOT_END | ORPHAN_QUOTE | RAW
+// A path string is recursively recognized by the path entry point after decoding.
+path : grouped_path | scalar_path
+broad_path : grouped_path | broad_scalar_path
+grouped_path : LB soft* path_items? soft* RB | LP soft* path_items? soft* RP | LC soft* path_items? soft* RC
+path_items : broad_piece ((COMMA | SEP | soft+) broad_piece)*
+scalar_path : SEP? path_piece (SEP path_piece)* ORPHAN_QUOTE?
+broad_scalar_path : SEP? broad_piece (SEP broad_piece)* ORPHAN_QUOTE?
+broad_piece : broad_path_piece+
+broad_path_piece : path_piece | label_piece
+label_piece : TEXT_TYPE | NUMBER_TYPE | BOOLEAN_TYPE | OBJECT_TYPE | LIST_TYPE | JSON_TYPE | NULL_TYPE | OP_LABEL | PATH | FROM | TO | VALUE
+path_piece : NO_CHANGE | AUX | NOOP_QUALIFIER | ROOT | STRING | WORD | NUMBER | BOOL | NULL | WRITE | REMOVE | TRANSFER | NONE
+path_source : scalar_path
+broad_path_source : broad_scalar_path
+// Quoted punctuation and nested values are parsed before formatting punctuation.
+value : object | array | STRING | NUMBER | BOOL | NULL | WRITE | REMOVE | TRANSFER | NONE
+object : LC soft* members? soft* RC
+members : member (COMMA soft* member)* COMMA?
+member : key soft* COLON soft* value
+key : NO_CHANGE | AUX | NOOP_QUALIFIER | ROOT | STRING | WORD | OP_LABEL | PATH | FROM | TO | VALUE | WRITE | REMOVE | TRANSFER | NONE | BOOL | NULL | TEXT_TYPE | NUMBER_TYPE | BOOLEAN_TYPE | OBJECT_TYPE | LIST_TYPE | JSON_TYPE | NULL_TYPE
+array : LB soft* elements? soft* RB
+elements : value (COMMA soft* value)* COMMA?
+glue : soft* (COLON | EQUAL | ARROW) soft*
+gap : (COMMA | NL | COLON | EQUAL)*
+soft : NL
+layout : NL | COMMA | SEMI | DOT_END
+// One lexical definition governs punctuation, quoted strings and Unicode names.
+TEXT_TYPE : /text\b(?=[ \t]*:)/i (KEEP)
+FENCE : /```(?:json|dail|text)?[ \t]*/i
+OP_LABEL : /(?:"(?:op|operation|type)"|(?:op|operation|type)\b)(?=\s*[:=])/i (KEEP)
+PATH : /(?:"(?:path|target)"|(?:path|target)\b)(?=\s*[:=])/i (KEEP)
+FROM : /(?:"(?:from|source)"|(?:from|source)\b)(?=\s*[:=])/i (KEEP)
+TO : /(?:"(?:to|destination)"|(?:to|destination)\b)(?=\s*[:=])/i (KEEP)
+VALUE : /(?:"value"|value\b)(?=\s*[:=])/i (KEEP)
+NUMBER_TYPE : /number\b(?=[ \t]*:)/i (KEEP)
+BOOLEAN_TYPE : /boolean\b(?=[ \t]*:)/i (KEEP)
+OBJECT_TYPE : /object\b(?=[ \t]*:)/i (KEEP)
+LIST_TYPE : /list\b(?=[ \t]*:)/i (KEEP)
+JSON_TYPE : /json\b(?=[ \t]*:)/i (KEEP)
+NULL_TYPE : /null\b(?=[ \t]*:)/i (KEEP)
+WRITE : /"(?:update|set|replace|add|append|insert|change)"|'(?:update|set|replace|add|append|insert|change)'|(?:update|set|replace|add|append|insert|change)\b/i (KEEP)
+REMOVE : /"(?:remove|delete)"|'(?:remove|delete)'|(?:remove|delete)\b/i (KEEP)
+TRANSFER : /"(?:move|copy)"|'(?:move|copy)'|(?:move|copy)\b/i (KEEP)
+NO_CHANGE : /no[ _-]?changes?\b/i (KEEP)
+AUX : /(?:is|are)\b/i (KEEP)
+NOOP_QUALIFIER : /(?:needed|required)\b/i (KEEP)
+NONE : /none\b|no-?op\b/i (KEEP)
+STRING : /"(?:[^"\\\r\n]|\\.)*"|'(?:[^'\\\r\n]|\\.)*'/ (KEEP)
+NUMBER : /[+-]?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/ (KEEP)
+BOOL : /(?:true|false)\b/i (KEEP)
+NULL : /null\b/i (KEEP)
+ARROW : /->|=>/
+EQUAL : /=/
+COLON : /:/
+COMMA : /,/
+SEMI : /;/
+LB : /\[/
+RB : /\]/
+LC : /\{/
+RC : /\}/
+LP : /\(/
+RP : /\)/
+DOT_END : /\.(?=\s*$)/
+SEP : /[.\/]/ (KEEP)
+NL : /\r\n|[\r\n\u2028\u2029]/
+HSPACE : /[^\S\r\n\u2028\u2029]+/ (IGNORE)
+FORMAT : /[*`]+/ (IGNORE)
+ORPHAN_QUOTE : /["']/
+ROOT : /<root>|root\b/ (KEEP)
+WORD : /(?:(?!->|=>)[^\s"'`*(){}\[\],;:=\/\.>])+/ (KEEP)
+
+RAW : /[^\s]/ (KEEP)
