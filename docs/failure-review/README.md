@@ -17,6 +17,8 @@ The [identity rosters](roster/) reconcile all 6,668 non-passes across nine confi
 
 The archive copy of Luna's `s17_large_integers__copy__path_list` trial (`full_paths`, result `1042c8b292370c4a8c14a12a6d9ec7b0fd5bb8a112e00627e6a12ecc06b17a37`) records an error with no reply. The canonical receipt under the same result ID is complete and exact. It counts once as a pass.
 
+The [hosted refusal follow-up](follow-ups/luna-none-refusal.json) returned the exact edit on a new attempt. Follow-ups are separate observations from the frozen replay.
+
 | Model configuration | Exact | Non-passes | No usable reply |
 | --- | ---: | ---: | ---: |
 | `2b` · Qwen 2B Q8 | 4,717 | 2,483 | 340 |
