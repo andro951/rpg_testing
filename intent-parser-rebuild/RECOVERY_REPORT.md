@@ -178,10 +178,14 @@ Validation completed:
 - Replay coverage, expected-state hashes, input hashes, implementation snapshots,
   and dependency hashes passed verification.
 
-The broad existing repository suite is recorded separately in
-`checks/recovery-validation.json`; its older baseline had two evaluator-pin
-failures in unchanged code. No historical evaluator pins or receipts were
-modified to conceal those issues.
+The fresh broad repository suite ran all **1,264 tests**: **1,261 passed**, one
+was skipped, one failed, and one errored. The two unsuccessful checks are exactly
+the previously recorded evaluator-pin checks in `test_coverage_unity_protocol`
+and `test_justified_review`. All 23 relevant baseline source hashes are unchanged,
+and there are no new failure identifiers. The complete commands, logs, source
+comparison, and counts are recorded in
+[recovery-validation.json](checks/recovery-validation.json). No historical
+evaluator pins or receipts were modified to conceal those issues.
 
 ## Reproduce
 
