@@ -4,6 +4,9 @@ const runtime = process.env.DAIL_GRAMMARFORGE || path.join(__dirname, 'vendor', 
 const GF = require(runtime);
 const source = fs.readFileSync(path.join(__dirname, 'dail.grammar'), 'utf8');
 const grammar = new GF.Grammar(source);
+// Reuse every token rule for textual scalar paths, disabling only NUMBER's
+// decimal atom. Explicit typed paths/lists still use the normal number token.
+const textPathLexer = new GF.Lexer(grammar.lexer.tokenDefinitions.filter(definition => definition.type !== 'NUMBER'), { defaults: false });
 function flatten(xs) { return xs.flat(Infinity).filter(x => x !== null && x !== undefined); }
 function textToken(t) { return { kind: 'lexeme', type: t.type, raw: t.raw, start: t.start, end: t.end }; }
 // Strings are decoded only after their complete quoted token was recognized.
@@ -42,10 +45,37 @@ function decodePercent(s) { if (s === '%_')
     throw Error('Malformed path percent escape'); return s.includes('%') ? decodeURIComponent(s) : s; }
 function piece(t) { if (!t || t.kind !== 'lexeme')
     throw Error('Invalid path component'); const q = /^["']/.test(t.raw); const v = q ? quoted(t.raw) : t.type === 'NUMBER' ? number(t.raw) : t.type === 'BOOL' ? t.raw.toLowerCase() === 'true' : t.type === 'NULL' ? null : decodePercent(t.raw); return { value: v, raw: t.raw, quoted: q, typed: q || ['NUMBER', 'BOOL', 'NULL'].includes(t.type), explicit: q || t.raw.includes('%') }; }
-function pathRef(pieces, grouped = false, separators = []) { let typed = grouped && pieces.some(p => p.quoted); const root = pieces[0] && !pieces[0].quoted && ['root', '<root>'].includes(pieces[0].raw) ? { display_root: pieces[0].raw } : {}; return { ...root, kind: 'components', parts: pieces.map(p => p.value), typed_parts: pieces.map(p => typed || p.quoted), explicit_parts: pieces.map(p => p.explicit || grouped), separators, grouped }; }
-function scalarPath(children, ctx) { const vals = flatten(children), seps = vals.filter(x => x?.kind === 'lexeme' && x.type === 'SEP').map(x => x.raw); const parts = vals.filter(x => x?.kind === 'piece'); if (parts.length === 1 && parts[0].quoted && !ctx?.pathString && !seps.length) {
-    return { kind: 'path', reference: parseQuotedPath(parts[0].value), lexical: parts };
-} return { kind: 'path', reference: pathRef(parts, false, seps), lexical: parts }; }
+function pathRef(pieces, grouped = false, separators = [], typedScalars = false) {
+    const typedList = grouped && pieces.some(piece => piece.quoted);
+    const typedParts = pieces.map(piece => typedList || piece.quoted || (typedScalars && piece.typed));
+    const root = pieces[0] && !pieces[0].quoted && ['root', '<root>'].includes(pieces[0].raw)
+        ? { display_root: pieces[0].raw } : {};
+    return {
+        ...root,
+        kind: 'components',
+        // Text paths select the exact lexical spelling. Number/boolean token
+        // conversion is used only when the grammar selected the typed codec.
+        parts: pieces.map((piece, index) => typedParts[index] ? piece.value : decodePercent(piece.raw)),
+        typed_parts: typedParts,
+        explicit_parts: pieces.map(piece => piece.explicit || grouped),
+        separators,
+        grouped,
+    };
+}
+function scalarPath(children, ctx, node) {
+    const vals = flatten(children);
+    const seps = vals.filter(value => value?.kind === 'lexeme' && value.type === 'SEP').map(value => value.raw);
+    const parts = vals.filter(value => value?.kind === 'piece');
+    const leading = vals[0]?.kind === 'lexeme' && vals[0].type === 'SEP';
+    if (parts.length === 1 && parts[0].quoted && !ctx?.pathString && !seps.length)
+        return { kind: 'path', reference: parseQuotedPath(parts[0].value), lexical: parts };
+    if (!leading && !ctx.textualPath && parts.some(piece => !piece.quoted && piece.raw.includes('.'))) {
+        const raw = ctx.source.slice(node.start, node.end);
+        const ast = grammar.parseTokens(textPathLexer.tokenize(raw), raw, { startRule: 'broad_path_source', compact: false });
+        return grammar.transform(ast, handlers, { ...ctx, source: raw, textualPath: true });
+    }
+    return { kind: 'path', reference: pathRef(parts, false, seps, leading), lexical: parts };
+}
 function parseQuotedPath(s) { if (typeof s !== 'string')
     throw Error('Path must be text'); if (s === '')
     return pathRef([], false, []); const tree = grammar.parse(s, { startRule: 'broad_path_source', compact: false }); const result = grammar.transform(tree, handlers, { source: s, pathString: true, options: {} }); return result.reference; }
@@ -80,7 +110,7 @@ function chooseFields(children, kind) {
     const value = roles.find(x => x.role === 'value')?.value || flat.find(x => x?.kind === 'value');
     if (!value)
         throw Error('Missing operation value');
-    out.value = asValue(value);
+    out.value = value.textCodecPending ? decodeInlineText(value.value) : asValue(value);
     if (verb.name === 'change') {
         out.op = 'update';
         out.semantic = 'numeric_delta';
@@ -101,7 +131,7 @@ handlers.broad_path_piece = cs => flatten(cs)[0];
 handlers.broad_piece = (cs, node, ctx) => { const ps = flatten(cs); if (ps.length === 1)
     return ps[0]; if (ps.some(p => p.quoted))
     throw Error('Quoted path components cannot be joined by whitespace'); return { kind: 'piece', value: decodePercent(ctx.source.slice(node.start, node.end)), raw: ctx.source.slice(node.start, node.end), quoted: false, typed: false, explicit: ps.some(p => p.explicit) }; };
-handlers.scalar_path = handlers.broad_scalar_path = (cs, n, ctx) => scalarPath(cs, ctx);
+handlers.scalar_path = handlers.broad_scalar_path = (cs, n, ctx) => scalarPath(cs, ctx, n);
 handlers.path_items = cs => flatten(cs).filter(x => x?.kind === 'piece');
 handlers.grouped_path = cs => { const ps = flatten(cs).filter(x => x?.kind === 'piece'); return { kind: 'path', reference: pathRef(ps, true), lexical: ps }; };
 handlers.path = handlers.broad_path = handlers.path_source = handlers.broad_path_source = cs => flatten(cs).find(x => x?.kind === 'path');
@@ -150,6 +180,17 @@ for (const [kind, count] of [['write', 6], ['transfer', 6], ['remove', 2]]) {
         handlers[kind + '_order_' + i] = cs => chooseFields(cs, kind);
     handlers['generic_' + kind] = (cs, n, ctx) => enumerateOrders(kind, count, cs, n, ctx);
 }
+function decodeInlineText(raw) {
+    const escapes = { '\\': '\\', n: '\n', r: '\r', t: '\t', s: ' ', '"': '"' };
+    let result = '';
+    for (let index = 0; index < raw.length; index++) {
+        if (raw[index] !== '\\') { result += raw[index]; continue; }
+        const next = raw[++index];
+        if (!Object.hasOwn(escapes, next)) throw Error('Unsupported text escape');
+        result += escapes[next];
+    }
+    return result;
+}
 function writeLine(cs, header) {
     const xs = flatten(cs);
     let v = xs.find(x => x?.kind === 'value');
@@ -160,7 +201,7 @@ function writeLine(cs, header) {
                 txt = txt.slice(1);
         }
         else {
-            txt = txt.replace(/\\([nrt\\s])/g, (_, c) => ({ n: '\n', r: '\r', t: '\t', '\\': '\\', s: ' ' })[c]);
+            txt = decodeInlineText(txt);
         }
         v = wrapValue(txt);
     }
@@ -175,7 +216,7 @@ handlers.header_remove = cs => removeLine(cs, true);
 handlers.inline_remove = cs => removeLine(cs, false);
 handlers.line_remove = cs => flatten(cs)[0];
 handlers.line_transfer = cs => { const xs = flatten(cs), paths = xs.filter(x => x?.kind === 'path'); return { op: xs.find(x => x?.kind === 'verb').name, from: paths[0].reference, to: paths[1].reference }; };
-handlers.assignment = cs => { const xs = flatten(cs), p = xs.find(x => x?.kind === 'path'), v = xs.find(x => x?.kind === 'value'); return { op: 'update', path: p.reference, value: asValue(v) }; };
+handlers.assignment = cs => { const xs = flatten(cs), p = xs.find(x => x?.kind === 'path'), v = xs.find(x => x?.kind === 'value'); return { op: 'update', path: p.reference, value: v.textCodecPending ? decodeInlineText(v.value) : asValue(v) }; };
 handlers.selector = cs => wrapValue(lexicalValue(flatten(cs)[0]));
 handlers.collection_remove = cs => { const xs = flatten(cs), p = xs.find(x => x?.kind === 'path'), v = xs.find(x => x?.kind === 'value'); return { op: 'remove', path: { ...p.reference, parts: [...p.reference.parts, asValue(v)], typed_parts: [...p.reference.typed_parts, true], explicit_parts: [...p.reference.explicit_parts, true] } }; };
 handlers.statement = cs => flatten(cs);

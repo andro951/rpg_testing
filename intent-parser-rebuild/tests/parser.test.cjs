@@ -96,6 +96,7 @@ test('quoted components keep punctuation and Unicode literal; all bare separator
   const a = parse('remove ids.42')[0].path;
   const b = parse('remove ids/42')[0].path;
   assert.deepEqual(a.parts, b.parts);
+  assert.deepEqual(a.parts, ['ids','42']);
   assert.deepEqual(a.typed_parts, b.typed_parts);
   assert.equal(parse('remove ids/"42"')[0].path.typed_parts[1], true);
 });
@@ -129,4 +130,20 @@ test('explicit no-change phrases are complete statements, never extracted from p
   for (const raw of ['No','No change is','No changes because the result is already correct',
       'No change. set score: 9','Return exactly none'])
     assert.equal(parseReply(raw).ok, false, raw);
+});
+
+
+test('typed null permits the empty or explicit matching literal payload', () => {
+  assert.equal(parse('append: /values\nnull:')[0].value, null);
+  assert.equal(parse('append: /values\nnull: null')[0].value, null);
+  assert.equal(parseReply('append: /values\nnull: false').ok, false);
+});
+
+
+test('inline text decodes the established escaped quote mapping exactly once', () => {
+  assert.equal(parse(String.raw`set note: text:a \"quote\" and \\slash`)[0].value,
+    'a "quote" and \\slash');
+  assert.equal(parseReply(String.raw`set note: text:bad\q`).ok, false);
+  assert.equal(parse(String.raw`set: /note
+text: a \"quote\" and \\slash`)[0].value, String.raw`a \"quote\" and \\slash`);
 });
