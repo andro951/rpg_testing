@@ -44,7 +44,7 @@ replies, replay scores, and published judgment file intact.
 
 Use [adjusted-summary.json](adjusted-summary.json) for scores that include this
 review. The [scoring decisions](scoring-decisions.jsonl) record one manual
-decision by result ID for each of the 690 reviewed trials.
+decision by result ID for each of the 696 trials in this scoring follow-up.
 
 - **606 pass.** In the application, rejecting a reply leaves the state
   unchanged. The expected state for these tasks was unchanged, and the review
@@ -53,7 +53,13 @@ decision by result ID for each of the 690 reviewed trials.
   cases. The model had clearly requested an unintended edit, so the manual
   score gives it no credit. These trials remain in the denominator.
 
-The adjusted result is **60,500 passes, 3,518 measured failures, and 782
+**Six additional passes.** All six replies used an explicit `"op":"no-change"`
+operation. The parser read the keys as assignments to state fields. Those
+assignments failed, leaving the state unchanged as requested. The six
+published judgments are `correct_noop`; the scoring decisions record them as
+manual passes with the reason `explicit_noop_misread_as_field_updates`.
+
+The adjusted result is **60,506 passes, 3,512 measured failures, and 782
 unavailable trials** out of 64,800. The pass rate across the full cohort is
-**93.36%**. The original replay remains the source for parser acceptance and
+**93.37%**. The original replay remains the source for parser acceptance and
 for comparisons scored under its original policy.

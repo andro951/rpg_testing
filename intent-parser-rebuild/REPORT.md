@@ -4,7 +4,7 @@ Report generated 2026-12-10 02:37:51 PM EST. All implementation, evidence, and t
 
 ## Outcome
 
-**Manual no-op scoring follow-up.** The adjusted result is **60,500 passes out of 64,800 trials (93.36%)**. The review credits 606 rejected replies that correctly left the state unchanged and keeps 84 rejected requests for unintended edits as failures. The figures in the replay tables below use the original parser scoring. [Manual scoring and counts](results/final/review/noop-wrong/README.md#manual-scoring-decision)
+**Manual no-op scoring follow-up.** The adjusted result is **60,506 passes out of 64,800 trials (93.37%)**. The review credits 606 rejected replies that left the state unchanged and six explicit no-op replies the parser misread as field updates. It keeps 84 rejected requests for unintended edits as failures. The figures in the replay tables below use the original parser scoring. [Manual scoring and counts](results/final/review/noop-wrong/README.md#manual-scoring-decision)
 
 The new GrammarForge parser produces **59,894 confirmed exact outcomes**, compared with the published baseline of **58,941**: **968 recovered failures**, **15 old-pass regressions**, and a net gain of **953**. All **64,800 original result IDs** have a recorded status. The **64,018 completed saved replies** were replayed through the final parser, application layer, and scorer. The other **782** records explicitly lack a completed reply; their existing runaway-reply judgments are retained with provenance, without claiming a new parser measurement.
 
