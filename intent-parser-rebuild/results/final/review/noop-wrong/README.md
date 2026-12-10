@@ -39,3 +39,21 @@ by `result_id`. Where a match exists, use the follow-up `primary_label`
 for this analysis. Each row preserves its prior label and points to the
 corresponding reply in the published corpus. The overlay leaves the saved
 replies, replay scores, and published judgment file intact.
+
+## Manual scoring decision
+
+Use [adjusted-summary.json](adjusted-summary.json) for scores that include this
+review. The [scoring decisions](scoring-decisions.jsonl) record one manual
+decision by result ID for each of the 690 reviewed trials.
+
+- **606 pass.** In the application, rejecting a reply leaves the state
+  unchanged. The expected state for these tasks was unchanged, and the review
+  found no clear request to make an unintended edit.
+- **84 fail.** The application would also leave the state unchanged in these
+  cases. The model had clearly requested an unintended edit, so the manual
+  score gives it no credit. These trials remain in the denominator.
+
+The adjusted result is **60,500 passes, 3,518 measured failures, and 782
+unavailable trials** out of 64,800. The pass rate across the full cohort is
+**93.36%**. The original replay remains the source for parser acceptance and
+for comparisons scored under its original policy.
