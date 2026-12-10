@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 3,281 |
-| Remaining | 3,387 |
+| Manually reviewed | 3,335 |
+| Remaining | 3,333 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -209,11 +209,13 @@ The workspace packet reader uses the local `five-format-review-index` built duri
 - [Batch 151](batch-151.jsonl) covers 26 trials (`2b`).
 - [Batch 152](batch-152.jsonl) covers 22 trials (`2b`).
 - [Batch 153](batch-153.jsonl) covers 25 trials (`2b`).
+- [Batch 154](batch-154.jsonl) covers 26 trials (`2b`).
+- [Batch 155](batch-155.jsonl) covers 28 trials (`2b`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 1,288, `correct_unparsed` 994, `blank_reply` 572, `runaway_reply` 312, `state_equivalent_disallowed_edit` 83, `correct_ambiguous` 15, `no_edit_specified` 11, `ambiguous_no_correct_reading` 5, `refusal` 1. |
-| Model configuration | `2b` 1,403, `vl8b` 787, `9b-s` 486, `9b-m` 356, `luna-none` 104, `perchance` 64, `4b` 44, `luna-medium` 33, `sol` 4. |
-| Output format | `typed_lines` 966, `literal_line` 932, `path_list` 907, `json_slash` 260, `json_dot` 216. |
+| Primary label | `wrong_edit` 1,329, `correct_unparsed` 997, `blank_reply` 572, `runaway_reply` 316, `state_equivalent_disallowed_edit` 88, `correct_ambiguous` 15, `no_edit_specified` 12, `ambiguous_no_correct_reading` 5, `refusal` 1. |
+| Model configuration | `2b` 1,457, `vl8b` 787, `9b-s` 486, `9b-m` 356, `luna-none` 104, `perchance` 64, `4b` 44, `luna-medium` 33, `sol` 4. |
+| Output format | `typed_lines` 977, `literal_line` 943, `path_list` 916, `json_slash` 272, `json_dot` 227. |
