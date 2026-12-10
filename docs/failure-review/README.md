@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 58 |
-| Remaining | 6,610 |
+| Manually reviewed | 66 |
+| Remaining | 6,602 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -50,3 +50,12 @@ Checkpoint counts include only trials with a case-specific manual judgment. Leav
 - [Batch 002](batch-002.jsonl) covers all 33 GPT Luna trials with medium reasoning. Two were `correct_unparsed` and 31 were `wrong_edit`.
 - [Batch 003](batch-003.jsonl) covers eight Perchance trials. Two were `correct_unparsed` and six were `wrong_edit`.
 - [Batch 004](batch-004.jsonl) covers 13 Qwen 2B trials. Seven were `wrong_edit` and six were `runaway_reply`.
+- [Batch 005](batch-005.jsonl) covers seven Qwen 2B trials and one GPT Luna trial with reasoning off. Four were `wrong_edit`, three were `state_equivalent_disallowed_edit`, and one was `blank_reply`. The new label distinguishes an unsupported operation that would preserve the expected state from a recoverable, permitted edit.
+
+### Totals for the reviewed trials
+
+| Grouping | Counts |
+| --- | --- |
+| Primary label | `wrong_edit` 49, `correct_unparsed` 7, `runaway_reply` 6, `state_equivalent_disallowed_edit` 3, `blank_reply` 1. All other labels have zero reviewed instances. |
+| Model configuration | `luna-medium` 33, `2b` 20, `perchance` 8, `sol` 4, `luna-none` 1. The other four configurations have zero reviewed trials. |
+| Output format | `typed_lines` 39, `literal_line` 11, `json_dot` 6, `json_slash` 5, `path_list` 5. |
