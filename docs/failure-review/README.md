@@ -52,6 +52,16 @@ python docs/failure-review/query.py --result 83dcda50e417
 python docs/failure-review/query.py --label correct_unparsed --group model_config --group output_format
 ```
 
+## Replies on tasks that expected no change
+
+| Primary label | Frozen failures | Example |
+| --- | ---: | --- |
+| `correct_prose_noop` | 760 | “No change is needed. The task describes a documentation style …” |
+| `correct_noop` | 476 | A response consisting of `no-change`, or a separately presented `[]` following a final-answer heading. These replies are candidates for parser recovery. |
+| `wrong_noop` | 1,287 | The reply tries to append the documentation observation to the story guidance. |
+
+The three labels apply only to tasks whose expected state equals the starting state. The 19 rejected replies that explicitly wrote existing values back to the same fields remain `correct_unparsed`. The 65 disallowed writes that would preserve the same state remain `state_equivalent_disallowed_edit`. The 580 completed blanks have their own label and pass under the later blank-reply rule. The counts refer to the frozen replay. The Qwen 9B and Qwen 4B follow-ups are recorded separately.
+
 ## Review rules
 
 Use one [primary label](taxonomy.json) and optional tags per trial. Read the task, starting state, reply, and relevant run evidence, and write down what the reply specifies before opening the expected result. Preserve ambiguity even if one interpretation matches the expected result. Compare the described state change using the case's unordered-array convention.
