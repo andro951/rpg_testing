@@ -21,6 +21,10 @@ The [hosted refusal follow-up](follow-ups/luna-none-refusal.json) returned the e
 
 The [Qwen 9B timeout follow-up](follow-ups/9b-m-follow-up.json) completed under the original limits. It clearly said to leave the state unchanged, and the intent parser rejected the prose.
 
+The [Qwen 4B follow-up](follow-ups/4b-follow-up.json) hit the original context limit again. A separate diagnostic run with 20,480 context tokens and a 240-second budget completed. Its reply asked to change the story guidance on a task that required leaving the state unchanged.
+
+The three follow-ups now occupy the normal result slots for their trial IDs. The frozen review still points to separately preserved originals. The Qwen 4B replacement is marked as a diagnostic result and is excluded from comparisons under the original setup.
+
 | Model configuration | Exact | Non-passes | No usable reply |
 | --- | ---: | ---: | ---: |
 | `2b` · Qwen 2B Q8 | 4,717 | 2,483 | 340 |
