@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 5,781 |
-| Remaining | 887 |
+| Manually reviewed | 5,843 |
+| Remaining | 825 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -299,11 +299,13 @@ The workspace packet reader uses the local `five-format-review-index` built duri
 - [Batch 241](batch-241.jsonl) covers 21 trials (`2b`).
 - [Batch 242](batch-242.jsonl) covers 30 trials (`4b`).
 - [Batch 243](batch-243.jsonl) covers 25 trials (`4b`).
+- [Batch 244](batch-244.jsonl) covers 30 trials (`4b`).
+- [Batch 245](batch-245.jsonl) covers 32 trials (`4b`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 2,764, `correct_unparsed` 1,576, `runaway_reply` 637, `blank_reply` 580, `state_equivalent_disallowed_edit` 169, `correct_ambiguous` 32, `no_edit_specified` 16, `ambiguous_no_correct_reading` 5, `refusal` 1, `truncated_reply` 1. |
-| Model configuration | `2b` 2,483, `vl8b` 1,152, `9b-m` 1,004, `9b-s` 747, `4b` 190, `luna-none` 104, `perchance` 64, `luna-medium` 33, `sol` 4. |
-| Output format | `typed_lines` 1,757, `literal_line` 1,531, `path_list` 1,405, `json_slash` 633, `json_dot` 455. |
+| Primary label | `wrong_edit` 2,764, `correct_unparsed` 1,576, `runaway_reply` 698, `blank_reply` 580, `state_equivalent_disallowed_edit` 169, `correct_ambiguous` 32, `no_edit_specified` 16, `ambiguous_no_correct_reading` 5, `refusal` 1, `run_error` 1, `truncated_reply` 1. |
+| Model configuration | `2b` 2,483, `vl8b` 1,152, `9b-m` 1,004, `9b-s` 747, `4b` 252, `luna-none` 104, `perchance` 64, `luna-medium` 33, `sol` 4. |
+| Output format | `typed_lines` 1,769, `literal_line` 1,543, `path_list` 1,422, `json_slash` 645, `json_dot` 464. |
