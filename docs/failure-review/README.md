@@ -10,8 +10,8 @@ This review covers the completed replay of `json_dot`, `json_slash`, `literal_li
 | Exact | 58,132 |
 | Non-passes | 6,668 |
 | Non-passes without a usable reply under the replay's selection rule | 1,364 |
-| Manually reviewed | 88 |
-| Remaining | 6,580 |
+| Manually reviewed | 132 |
+| Remaining | 6,536 |
 
 The [identity rosters](roster/) reconcile all 6,668 non-passes across nine configurations. The [scope totals](scope.json) include counts by model and output format. The replay's usable-reply flag describes which records were parsed. It carries no manual verdict.
 
@@ -53,11 +53,14 @@ Checkpoint counts include only trials with a case-specific manual judgment. Leav
 - [Batch 005](batch-005.jsonl) covers seven Qwen 2B trials and one GPT Luna trial with reasoning off. Four were `wrong_edit`, three were `state_equivalent_disallowed_edit`, and one was `blank_reply`. The new label distinguishes an unsupported operation that would preserve the expected state from a recoverable, permitted edit.
 
 - [Batch 006](batch-006.jsonl) covers 22 Qwen 2B trials. Review packets group shared tasks and starting states and display every reply and its run evidence before revealing expected state changes.
+- [Batch 007](batch-007.jsonl) covers 3 trials (`2b`).
+- [Batch 008](batch-008.jsonl) covers 34 trials (`2b`).
+- [Batch 009](batch-009.jsonl) covers 7 trials (`2b`).
 
 ### Totals for the reviewed trials
 
 | Grouping | Counts |
 | --- | --- |
-| Primary label | `wrong_edit` 62, `correct_unparsed` 7, `runaway_reply` 12, `state_equivalent_disallowed_edit` 6, `blank_reply` 1. All other labels have zero reviewed instances. |
-| Model configuration | `luna-medium` 33, `2b` 42, `perchance` 8, `sol` 4, `luna-none` 1. The other four configurations have zero reviewed trials. |
-| Output format | `typed_lines` 47, `literal_line` 19, `json_dot` 6, `json_slash` 6, `path_list` 10. |
+| Primary label | `wrong_edit` 90, `runaway_reply` 21, `correct_unparsed` 11, `state_equivalent_disallowed_edit` 9, `blank_reply` 1. |
+| Model configuration | `2b` 86, `luna-medium` 33, `perchance` 8, `sol` 4, `luna-none` 1. |
+| Output format | `typed_lines` 66, `literal_line` 25, `path_list` 17, `json_slash` 14, `json_dot` 10. |
