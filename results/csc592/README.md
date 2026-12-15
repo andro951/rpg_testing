@@ -8,6 +8,8 @@ These datasets accompany the study *Optimizing Language Model Interfaces for Str
 | Observation-driven edits (Phase 2) | [Frozen results, labels and coverage follow-up](observation/) | Changes inferred from narrative context. The custom formats and RFC JSON Patch baseline are scored and reported separately. |
 | Explicit edits using Python | [Scores, receipts, and labels](explicit-python/) | Two Python interfaces on the same 240 cases per model: using documented helpers or mutating a supplied state directly. |
 
+Browse the [rebuilt results tables](tables/), including per-model summaries, all setup scores, and tied best settings. Run python results/csc592/build_tables.py from the repository root to regenerate them. The [optional Phase 1 RFC importer](import_phase1_rfc.py) rebuilds the baseline evidence CSV when the original archives and saved follow-up directory are available.
+
 Open [browse.html](browse.html) in Chrome or Edge from a cloned or downloaded copy. Select the `csc592` folder to inspect scores and available source replies, or select a historical result directory containing `model-id/case-id.json` records. The viewer runs offline. The Phase 2 [source receipts](observation/source-receipts/) are stored beside the separate score and label datasets.
 
 Open [setup-coverage.csv](setup-coverage.csv) for the counts by model and setup. `python verify_study.py` checks the canonical trial keys and coverage without running a model. Run python verify_source_receipts.py in this folder to verify that every available Phase 2 score has a matching saved source reply.
