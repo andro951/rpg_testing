@@ -63,11 +63,12 @@ for origin in ("hosted", "local"):
         add("explicit-python", model, arm, case, "scored", score["exact_match"])
 
 columns = ["planned", "scored", "exact", "unavailable_prior_runaway", "verified_runaway_marker",
-           "watchdog_after_long_generation", "no_canonical_result", "unavailable"]
+           "watchdog_after_long_generation", "no_canonical_result", "assumed_runaway",
+           "rerun_watchdog", "rerun_unavailable", "unavailable"]
 setups = sorted({key[:3] for key in groups})
 expected = {
     "explicit-structured": (64800, 64018),
-    "observation-custom": (44928, 43913),
+    "observation-custom": (44928, 43914),
     "observation-rfc-json-patch": (9984, 9677),
     "explicit-python": (4320, 4320),
 }
