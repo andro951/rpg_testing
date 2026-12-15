@@ -277,6 +277,8 @@ def build():
     out['phase2-semantic-audit.csv'] = audit
     py = list(csv_rows('explicit-python/comparison-single-path.csv'))
     out['python-comparison.csv'] = py
+    py_compat = list(csv_rows('explicit-python/comparison-compatibility.csv'))
+    out['python-compatibility-comparison.csv'] = py_compat
     direct = [x for x in out['phase1-custom-settings.csv'] if x['cohort']=='direct-edit' and x['dimension']=='all']
     noop = [x for x in out['phase1-custom-settings.csv'] if x['cohort']=='no-op' and x['dimension']=='all']
     obs = [x for x in out['phase2-custom-settings.csv'] if x['dimension']=='all']
@@ -342,6 +344,13 @@ def build():
           f"{x['no_helper_direct_edit_exact']}/{x['direct_edit_cases_per_arm']}",
           f"{x['helper_no_op_exact']}/{x['no_op_cases_per_arm']}",
           f"{x['no_helper_no_op_exact']}/{x['no_op_cases_per_arm']}") for x in py])
+    lines+=['### Compatibility replay: same JSON literal aliases in both arms','',
+        'This separate replay uses the saved responses and preserves the earlier comparison above. Helpers also accept explicit equivalent path spellings. No-op controls are separate. See the [replay and per-trial checks](../explicit-python/#shared-compatibility-replay).','']
+    table(lines,['Model','Helper, direct edits','No helper, direct edits','Helper, no-op','No helper, no-op'],
+        [(x['model'], f"{x['helper_direct_edit_exact']}/{x['direct_edit_cases_per_arm']}",
+          f"{x['no_helper_direct_edit_exact']}/{x['direct_edit_cases_per_arm']}",
+          f"{x['helper_no_op_exact']}/{x['no_op_cases_per_arm']}",
+          f"{x['no_helper_no_op_exact']}/{x['no_op_cases_per_arm']}") for x in py_compat])
     lines+=['## Direct-edit and observation results by setting','',
         'These are pooled summaries of the tested setups. For per-model rows, use the setting CSVs below. The RFC rows are a separate test arm.',
         '']

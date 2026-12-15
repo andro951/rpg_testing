@@ -81,6 +81,22 @@ The hypothetical column credits only those two manual categories, assumes no reg
 | GPT Luna Medium | 195/200 | 200/200 | 40/40 | 40/40 |
 | GPT Sol Medium | 200/200 | 200/200 | 40/40 | 40/40 |
 
+### Compatibility replay: same JSON literal aliases in both arms
+
+This separate replay uses the saved responses and preserves the earlier comparison above. Helpers also accept explicit equivalent path spellings. No-op controls are separate. See the [replay and per-trial checks](../explicit-python/#shared-compatibility-replay).
+
+| Model | Helper, direct edits | No helper, direct edits | Helper, no-op | No helper, no-op |
+| --- | --- | --- | --- | --- |
+| Qwen3.5-2B Q8_0 | 98/200 | 4/200 | 0/40 | 35/40 |
+| Qwen3.5-4B Q8_0 | 123/200 | 178/200 | 33/40 | 40/40 |
+| Qwen3-VL-8B-Instruct Q4_K_M | 183/200 | 171/200 | 40/40 | 40/40 |
+| Qwen3.5-9B Small Q4_K_S | 171/200 | 183/200 | 40/40 | 40/40 |
+| Qwen3.5-9B Medium Q4_K_M | 162/200 | 160/200 | 40/40 | 40/40 |
+| Perchance | 198/200 | 199/200 | 40/40 | 40/40 |
+| GPT Luna None | 183/200 | 196/200 | 40/40 | 40/40 |
+| GPT Luna Medium | 200/200 | 200/200 | 40/40 | 40/40 |
+| GPT Sol Medium | 200/200 | 200/200 | 40/40 | 40/40 |
+
 ## Direct-edit and observation results by setting
 
 These are pooled summaries of the tested setups. For per-model rows, use the setting CSVs below. The RFC rows are a separate test arm.

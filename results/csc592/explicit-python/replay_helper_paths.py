@@ -41,7 +41,7 @@ def extract(raw, saved_policy):
     return text
 
 
-def replay_program(text, helpers):
+def replay_program(text, helpers=None, *, aliases=None, state=None, bounded_loops=False):
     """Interpret only literals, simple variables and direct calls to helper bindings."""
     if len(text) > 60000:
         raise OutsideLiteralScope("Reply outside bounded audit")
@@ -49,10 +49,44 @@ def replay_program(text, helpers):
     if sum(1 for _ in ast.walk(tree)) > 4000:
         raise OutsideLiteralScope("Program outside bounded audit")
     compile(tree, "<saved helper reply>", "exec")  # Syntax check only; never execute it.
-    bindings = {}
+    direct = helpers is None
+    bindings = dict(aliases or {})
+    if direct:
+        bindings["state"] = state
+
+    def native_call(node):
+        receiver = value(node.func.value)
+        name = node.func.attr
+        allowed = {list: {"append", "extend", "insert", "remove", "pop", "copy", "clear", "index"},
+                   dict: {"update", "pop", "copy", "clear", "get", "setdefault"}}
+        if name not in allowed.get(type(receiver), ()):
+            raise OutsideLiteralScope("Native method outside bounded replay")
+        if any(k.arg is None for k in node.keywords):
+            raise OutsideLiteralScope("Unpacking is not interpreted")
+        return getattr(receiver, name)(*[value(n) for n in node.args],
+                                       **{k.arg:value(k.value) for k in node.keywords})
 
     def value(node):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in HELPERS:
+        if bounded_loops and isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            name = node.func.id
+            if name in ("range", "str") and name not in bindings and not node.keywords:
+                args = [value(arg) for arg in node.args]
+                if name == "range" and all(type(arg) is int for arg in args):
+                    seq = range(*args)
+                    if len(seq) > 512:
+                        raise OutsideLiteralScope("Range limit")
+                    return seq
+                if name == "str" and len(args) == 1 and type(args[0]) in (int,float,str,bool,type(None)):
+                    return str(args[0])
+                raise OutsideLiteralScope("Unsupported builtin arguments")
+        if bounded_loops and isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            a, b = value(node.left), value(node.right)
+            if type(a) is type(b) is str and len(a)+len(b) <= 4096:
+                return a+b
+            raise OutsideLiteralScope("Unsupported bounded addition")
+        if direct and isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            return native_call(node)
+        if not direct and isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in HELPERS:
             if any(k.arg is None for k in node.keywords):
                 raise OutsideLiteralScope("Unpacking is not interpreted")
             return getattr(helpers, node.func.id)(*[value(n) for n in node.args],
@@ -77,20 +111,52 @@ def replay_program(text, helpers):
             return result
         raise OutsideLiteralScope("Non-JSON literal")
 
-    # Check statement shapes before any helper call; nothing outside the whitelist executes.
-    for stmt in tree.body:
-        if isinstance(stmt, (ast.Pass, ast.Expr)):
-            continue
-        if (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1
-            and isinstance(stmt.targets[0], ast.Name) and stmt.targets[0].id not in HELPERS | {"state"}):
-            continue
-        raise OutsideLiteralScope(type(stmt).__name__)
-    for stmt in tree.body:
-        if isinstance(stmt, ast.Assign):
-            bindings[stmt.targets[0].id] = value(stmt.value)
-        elif isinstance(stmt, ast.Expr):
-            value(stmt.value)
-    return helpers.state
+    # Validate statement shapes before any helper call.
+    budget = [6000]
+    def valid_name(node):
+        return isinstance(node, ast.Name) and node.id not in HELPERS | {"state"}
+    def valid_statements(body):
+        for stmt in body:
+            if isinstance(stmt, (ast.Pass, ast.Expr)):
+                continue
+            if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1:
+                target = stmt.targets[0]
+                if valid_name(target) or ((direct or bounded_loops) and isinstance(target, ast.Subscript)):
+                    continue
+            if bounded_loops and isinstance(stmt, ast.For) and valid_name(stmt.target) and not stmt.orelse:
+                valid_statements(stmt.body)
+                continue
+            raise OutsideLiteralScope(type(stmt).__name__)
+    def run(body):
+        for stmt in body:
+            budget[0] -= 1
+            if budget[0] < 0:
+                raise OutsideLiteralScope("Statement budget")
+            if isinstance(stmt, ast.Assign):
+                target = stmt.targets[0]
+                assigned = value(stmt.value)
+                if isinstance(target, ast.Name):
+                    bindings[target.id] = assigned
+                else:
+                    container = value(target.value)
+                    if type(container) not in (dict, list):
+                        raise OutsideLiteralScope("Target must be a JSON container")
+                    container[value(target.slice)] = assigned
+            elif isinstance(stmt, ast.Expr):
+                value(stmt.value)
+            elif isinstance(stmt, ast.For):
+                seq = value(stmt.iter)
+                if type(seq) not in (range, list, tuple) or len(seq)>512:
+                    raise OutsideLiteralScope("Loop iterable or length")
+                for element in seq:
+                    budget[0] -= 1
+                    if budget[0] < 0:
+                        raise OutsideLiteralScope("Loop budget")
+                    bindings[stmt.target.id] = element
+                    run(stmt.body)
+    valid_statements(tree.body)
+    run(tree.body)
+    return state if direct else helpers.state
 
 
 def build():
