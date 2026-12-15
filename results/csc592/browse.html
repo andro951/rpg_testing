@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSC 592 results browser</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#101d33;color:#e9f0fa}
+body{max-width:74rem;margin:2rem auto;padding:0 1rem}
+h1{color:#ffb465}label{display:inline-block;margin:.3rem .8rem .3rem 0}
+button,input,select{font:inherit;margin:.14rem;padding:.36rem}
+li{list-style:none}ul{padding:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:1rem;background:#1b2c46}
+</style>
+<h1>CSC 592 results browser</h1>
+<p>Choose the current study folder or a historical result directory. Nothing is uploaded or executed.</p>
+<label>Results folder <input id="folder" type="file" webkitdirectory></label>
+<div>
+<label>Dataset <select id="dataset"></select></label>
+<label>Filter records <input id="filter" type="search" placeholder="Case, model, or setting"></label>
+</div>
+<p id="status" role="status">No folder selected.</p>
+<ul id="list"></ul>
+<section id="detail" hidden aria-label="Selected trial">
+<h2 id="record-title"></h2>
+<p id="source"></p><pre id="record"></pre>
+</section>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const series = [
+ ["Explicit edits · structured replay", "explicit-structured/replay/replay.jsonl.gz", "explicit-structured/corpus/replies.jsonl.gz"],
+ ["Explicit edits · Python, hosted", "explicit-python/hosted/trials.jsonl.gz"],
+ ["Explicit edits · Python, local", "explicit-python/local/trials.jsonl.gz"],
+ ["Observations · custom, frozen scores", "observation/custom-frozen/trial-scores.jsonl.gz"],
+ ["Observations · custom, follow-up scores and gaps", "observation/custom-follow-up/frozen-gap-disposition.jsonl.gz"],
+ ["Observations · JSON Patch, frozen scores", "observation/rfc-json-patch-frozen/trial-scores.jsonl.gz"],
+ ["Observations · frozen manual labels", "observation/custom-frozen/manual-failures.jsonl.gz"]
+];
+let variants = [], rows = [], active = null, generation = 0, shown = 100;
+const observationKey = r => JSON.stringify([r.guidance,r.model,r.review,r.output_format,r.input_format,r.case]);
+const matchesPath = (file, suffix) => file.webkitRelativePath.endsWith("/" + suffix);
+async function jsonLines(file) {
+ const stream = file.stream().pipeThrough(new DecompressionStream("gzip"));
+ return (await new Response(stream).text()).split("\n").filter(line => line.trim()).map(line => JSON.parse(line));
+}
+function showList() {
+ const list = el("list"); list.replaceChildren();
+ const query = el("filter").value.trim().toLowerCase().split(/\s+/);
+ const matches = rows.filter(r => query.every(term => r.name.toLowerCase().includes(term)));
+ el("status").textContent = matches.length.toLocaleString() + " matching records of " +
+  rows.length.toLocaleString() + " in this dataset.";
+ const fragment = document.createDocumentFragment();
+ for (const row of matches.slice(0, shown)) {
+  const li = document.createElement("li");
+  const btn = document.createElement("button");
+  btn.textContent = row.name;
+  btn.addEventListener("click", () => openRecord(row, active, generation));
+  li.append(btn); fragment.append(li);
+ }
+ if (matches.length > shown) {
+  const more = document.createElement("button"); more.textContent = "Show 100 more";
+  more.addEventListener("click", () => { shown += 100; showList(); });
+  const li = document.createElement("li"); li.append(more); fragment.append(li);
+ }
+ list.append(fragment);
+}
+let selection = 0;
+async function openRecord(row, group, version) {
+ const click = ++selection;
+ el("detail").hidden = false;
+ el("record-title").textContent = row.name;
+ el("record").textContent = "Loading…";
+ el("source").textContent = "";
+ try {
+  let record = row.record;
+  const source = row.file || group.file;
+  if (row.file) record = JSON.parse(await row.file.text());
+  if (group.raw) {
+   group.rawIndex ??= jsonLines(group.raw).then(records => new Map(records.map(r => [r.result_id, r])));
+   const reply = (await group.rawIndex).get(record.result_id);
+   record = {score:record, source_reply:reply ?? null};
+  }
+
+  let observationSource = null;
+  if (group.receiptIndex && !row.file) {
+   group.receiptMap ??= jsonLines(group.receiptIndex).then(records =>
+    new Map(records.map(r => [JSON.stringify(r.slice(0,6)),r[6]])));
+   const shard = (await group.receiptMap).get(observationKey(record));
+   if (shard) {
+    observationSource = group.files.get(shard);
+    if (!observationSource) throw new Error("Source shard missing: " + shard);
+    if (group.lastShard !== shard) {
+     group.lastShard = shard;
+     group.lastRows = jsonLines(observationSource);
+    }
+    const reply = (await group.lastRows).find(r => observationKey(r) === observationKey(row.record));
+    if (!reply) throw new Error("Index points to a shard without this record.");
+    record = {result:row.record, source_reply:reply};
+   }
+  }
+  if (version !== generation || click !== selection) return;
+  el("record").textContent = JSON.stringify(record, null, 2);
+  el("source").textContent = "Source: " + source.webkitRelativePath +
+   (group.raw ? " and " + group.raw.webkitRelativePath : "") +
+   (observationSource ? " and " + observationSource.webkitRelativePath :
+    group.scoreOnly ? " (no source receipt matched this row)." : "");
+ } catch(error) {
+  if (version === generation && click === selection) el("record").textContent = "Cannot open record: " + error.message;
+ }
+}
+async function loadDataset() {
+ const version = ++generation;
+ el("detail").hidden = true; el("list").replaceChildren();
+ el("status").textContent = "Loading…"; rows = []; shown = 100;
+ active = variants[Number(el("dataset").value)];
+ if (!active) { el("status").textContent = "No supported results in this folder."; return; }
+ try {
+  const records = active.legacy ? active.legacy.map(file => ({name:file.webkitRelativePath,file})) :
+   (await jsonLines(active.file)).map(record => {
+    const r = record.receipt || record;
+    return {record,name:[r.model_config || r.model,r.arm,r.guidance,r.variant_id,r.input_format,
+     r.output_format,r.review,r.case_id || r.case].filter(Boolean).join(" · ")};
+   });
+  if (version === generation) { rows = records; showList(); }
+ } catch(error) {
+  if (version === generation) el("status").textContent = "Cannot read dataset: " + error.message;
+ }
+}
+el("folder").addEventListener("change", () => {
+ const files = Array.from(el("folder").files);
+ variants = [];
+ for (const [label,path,raw] of series) {
+  for (const file of files.filter(f => matchesPath(f,path))) {
+   const prefix = file.webkitRelativePath.slice(0,-path.length);
+   const rawDirectory = prefix + "observation/source-receipts/";
+   const familyName = path.includes("/rfc-json-patch-frozen/") ? "rfc-json-patch" : "custom";
+   const receipts = new Map(files.filter(f => f.webkitRelativePath.startsWith(rawDirectory))
+    .map(f => [f.name,f]));
+   variants.push({label:label + " (" + prefix.slice(0,-1) + ")",file,
+    raw:raw && files.find(f => f.webkitRelativePath === prefix + raw),
+    receiptIndex:path.startsWith("observation/") && receipts.get(familyName + "-index.jsonl.gz"),
+    files:receipts, scoreOnly:path.startsWith("observation/")});
+  }
+ }
+ // The legacy viewer accepts model-id/case-id.json, including directly
+ // selecting an archived result directory with that layout.
+ const legacy = files.filter(f => f.webkitRelativePath.split("/").length === 3 && f.name.endsWith(".json"));
+ if (legacy.length) variants.push({label:"Historical per-model JSON records",legacy});
+ const menu = el("dataset"); menu.replaceChildren();
+ variants.forEach((g,index) => menu.add(new Option(g.label,index)));
+ el("filter").value = ""; loadDataset();
+});
+el("dataset").addEventListener("change",loadDataset);
+el("filter").addEventListener("input",() => {shown = 100; showList();});
+</script>

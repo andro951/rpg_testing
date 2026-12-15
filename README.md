@@ -2,6 +2,10 @@
 
 This repository studies how reliably language models can update structured state from **an existing JSON document and new information**. It contains the prompt/test builders, a native-model Workbench, intent-parser libraries, evaluators, and saved research evidence.
 
+## Study results
+
+See the [CSC 592 benchmark result index](results/csc592/README.md) for pinned trial data, score tables, coverage, and manual labels. The study datasets are frozen separately from the live prompt builder described below.
+
 ## Start here
 
 This is the navigation guide for the code on `main`. The current editable source is **[prompt_builder/templates/](prompt_builder/templates/)**. Its four folders are common, input_format, output_format and test_cases. The old test_builder code has been removed.
