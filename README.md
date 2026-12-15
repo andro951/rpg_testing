@@ -108,13 +108,13 @@ The current app is **[workbench/](workbench/)**, using its own native `llama-ser
 | Results, detailed diagnostics and test review | [reporting/](reporting/), [evaluation/](evaluation/), [workbench/judgements.py](workbench/judgements.py), [test_judgements.json](test_judgements.json) |
 | Software tests and verification tools | [tests/](tests/), [scripts/](scripts/), [.github/workflows/](.github/workflows/) |
 
-On Windows, **Start Workbench.vbs** starts the UI. Python 3.10+ is required; setup asks before creating its private environment or installing missing requirements. **Start Demo.vbs** uses simulated inference, not a model-quality measurement. Both root launchers inherit the current 13-case root definition directory. **Open_Results_Table.bat** opens the review/results viewer.
+On Windows, **Start Workbench.vbs** starts the UI. Python 3.10+ is required; setup asks before creating its private environment or installing missing requirements. **Start Demo.vbs** uses simulated inference, not a model-quality measurement. **Open_Results_Table.bat** opens the review/results viewer.
 
 Choose the models folder, install/select a suitable official llama.cpp runtime, resolve preflight issues, and run only the intended scope. GGUFs and credentials are machine-local. Native loading has no overall elapsed-time deadline; configured workflow deadlines start after readiness. Stop/Pause controls preserve completed evidence. A wrong answer is a completed benchmark observation, not a reason to reroll it.
 
 Operational detail is in [WORKBENCH_GUIDE.md](docs/WORKBENCH_GUIDE.md), [results-table-grouping.md](docs/results-table-grouping.md), and [reporting/README.md](reporting/README.md). The [Perchance capability policy](docs/perchance-capability-policy.md) and [desktop/Unity workflow](docs/desktop-unity-benchmark-workflow.md) describe provider/scheduling rules. Those documents also retain dated implementation notes; verify the selected code and run manifest rather than assuming an older “current” count or launcher limitation still applies.
 
-Prompt optimization is a separate workflow, not an ordinary extra dimension of every benchmark. See [optimization/README.md](optimization/README.md), [Codex writer](docs/prompt-optimization/codex-writer.txt), and [full-model coverage](docs/prompt-optimization/full-model-coverage.md). Older optimization pilots remain historical evidence; current scope is the five-operation 21-case suite. Do not resume an old session or promote a candidate merely to browse the repository.
+Prompt optimization is a separate workflow, not an ordinary extra dimension of every benchmark. See [optimization/README.md](optimization/README.md), [Codex writer](docs/prompt-optimization/codex-writer.txt), and [full-model coverage](docs/prompt-optimization/full-model-coverage.md). Older optimization pilots remain historical evidence and are separate from the published study. Do not resume an old session or promote a candidate merely to browse the repository.
 
 ## Research evidence and generated files
 
@@ -122,7 +122,7 @@ Prompt optimization is a separate workflow, not an ordinary extra dimension of e
 | --- | --- |
 | [experiments/required-scope-v2/cohorts/](experiments/required-scope-v2/cohorts/) | Current-scope experiment inputs and extensions: definitions, manifests, plans, references and prompts. Read the specific cohort's plan and role labels. |
 | [experiments/required-scope-v2/runs/](experiments/required-scope-v2/runs/) | Saved run evidence, summaries and findings for those experiments. The directory includes multiple dates, methods and development/held-out roles, not one interchangeable score. |
-| [results/](results/) | Version-controlled synthetic model observations from the Workbench, including historical cohorts. Filter by captured definition, evaluator and provenance. |
+| [results/](results/) | The [current CSC 592 study package](results/csc592/). Earlier Workbench observations are in the archive. |
 | [optimization_results/](optimization_results/) | Prompt-writing sessions, candidates, feedback and their captured evidence. Separate from normal benchmark outcomes. |
 | [coverage_results/](coverage_results/) | Promotion/coverage orchestration records and evidence. Not another independent set of model responses by default. |
 | [docs/analysis/](docs/analysis/) | Dated retrospective reports, inventories and normalization analyses. They describe their own captured protocols. |
@@ -147,8 +147,8 @@ These items are retained deliberately. **Skip them for a first pass through the 
 | [archives/suite-before-activation-2026-10-15/](archives/suite-before-activation-2026-10-15/) | Earlier prompts, results and optimization sessions. See its [README](archives/suite-before-activation-2026-10-15/README.txt). Archives are outside default discovery; do not reactivate them for current coverage. |
 | [rpgbench/](rpgbench/), [run_worker.py](run_worker.py), root [fixtures/](fixtures/), [experiment.json](experiment.json), `worker.example.json`, `worker.unity.example.json` | Previous worker/configuration architecture. Use `workbench/` and the supported current run preparation instead. Retained for reproduction, not the new-app entry point. |
 | Standard `json_patch` input benchmarks and positional-array renderers | Retired from new prompt generation. Their evaluators remain for old evidence. Optional RFC 6902 **output conversion** in the new library is a separate feature. |
-| [audit-notes-2026-09-30/](audit-notes-2026-09-30/) and older `docs/test-suite-v2/` reviews | Dated audits/design history. Counts such as 61, 14, or the former 13-case subset describe those checkpoints. The current 21-case suite restores all five requested operations without restoring old schema-bearing prompts. |
-| Root `tmp*` directories | Retained temporary/test artifacts, not supported entry points or current experiment catalogs. |
+| [Archived 2026-09-30 audit](archives/pre-csc592-release/audit-notes-2026-09-30/) and older `docs/test-suite-v2/` reviews | Dated audits/design history. Counts such as 61, 14, or the former 13-case subset describe those checkpoints. They do not describe the published 240-case explicit-edit suite. |
+| [Pre-release archive](archives/pre-csc592-release/) | Earlier Workbench receipts, dated audit notes, and captured scratch fixtures. These are outside current results discovery. |
 | [README.txt](README.txt) | Old one-line description. Use this `README.md`. |
 
 Historical test data, evaluators and compatibility checks remain available; the superseded prompt builder does not. Conversely, [PLANNED_CHANGES.md](docs/PLANNED_CHANGES.md) and [RESEARCH_ROADMAP.md](docs/RESEARCH_ROADMAP.md) describe plans, not proof of implemented or measured capabilities. For parser architecture prefer [GRAMMAR-DESIGN.md](intent-parser-js/GRAMMAR-DESIGN.md); [intent-parser-current-contract.md](docs/intent-parser-current-contract.md) describes an earlier offline checkpoint, while [live-intent-evaluation.md](docs/live-intent-evaluation.md) documents the later live integration.
