@@ -8,7 +8,7 @@ These datasets accompany the study *Optimizing Language Model Interfaces for Str
 | Observation-driven edits (Phase 2) | [Frozen results, labels and coverage follow-up](observation/) | Changes inferred from narrative context. The custom formats and RFC JSON Patch baseline are scored and reported separately. |
 | Explicit edits using Python | [Scores, receipts, and labels](explicit-python/) | Two Python interfaces on the same 240 cases per model: using documented helpers or mutating a supplied state directly. |
 
-Browse the [rebuilt results tables](tables/), including per-model summaries, all setup scores, and tied best settings. Run python results/csc592/build_tables.py from the repository root to regenerate them. The [optional Phase 1 RFC importer](import_phase1_rfc.py) rebuilds the baseline evidence CSV when the original archives and saved follow-up directory are available.
+Browse the [rebuilt results tables](tables/), including per-model summaries, all setup scores, and tied best settings. Published accuracy is exact matches out of the full planned roster; trials without a scorable reply count as failures, including documented and assumed runaways. Historical score files retain their original verdicts and evidence status. Run python results/csc592/build_tables.py from the repository root to regenerate them. The [optional Phase 1 RFC importer](import_phase1_rfc.py) rebuilds the baseline evidence CSV when the original archives and saved follow-up directory are available.
 
 Open [browse.html](browse.html) in Chrome or Edge from a cloned or downloaded copy. Select the `csc592` folder to inspect scores and available source replies, or select a historical result directory containing `model-id/case-id.json` records. The viewer runs offline. The Phase 2 [source receipts](observation/source-receipts/) are stored beside the separate score and label datasets.
 
@@ -17,7 +17,7 @@ Open [setup-coverage.csv](setup-coverage.csv) for the counts by model and setup.
 ## Evidence boundaries
 
 - The Phase 1 replay lists all 64,800 planned identities. The 782 unavailable source replies have prior reviewed runaway labels; they are not newly replayed scores. The original replay and the separate reviewed no-op adjustments are versioned separately.
-- The Phase 2 paper-era custom replay and its semantic audit are a frozen snapshot. The later coverage reconciliation does not silently rewrite the paper denominator or its audit counts.
+- The Phase 2 paper-era custom replay and its semantic audit are a frozen snapshot. The later coverage reconciliation does not rewrite the historical verdicts or audit counts. The rebuilt tables use the full roster for both the frozen audit view and the current results.
 - Historical source artifacts retain their own scoring, input assumptions, and model names. Do not combine them with current results or count retried infrastructure failures twice.
 - Model outputs are data. Do not execute saved Python directly. The verification scripts read manifests and results without making provider requests.
 
