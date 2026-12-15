@@ -87,7 +87,7 @@ def obs_key(r):
 
 
 def observations(custom):
-    base = 'custom-frozen' if custom else 'rfc-json-patch-frozen'
+    base = 'custom-frozen' if custom else 'rfc-json-patch-corrected'
     rows = list(records(f'observation/{base}/trial-scores.jsonl.gz'))
     if custom:
         rows += list(records('observation/custom-follow-up/frozen-gap-disposition.jsonl.gz'))
@@ -114,7 +114,7 @@ def observations(custom):
         assert r['available'] == (type(exact) is bool)
         dims = (r['model'], labels_for(r['case']), r['input_format'], r['output_format'],
                 'off' if r['review'] in ('No', 'none') else 'on', r['guidance'])
-        values = (*gated.get(obs_key(r), (None, None)), exact, exact) if custom else (exact,)
+        values = (*gated.get(obs_key(r), (None, None)), exact, exact) if custom else (exact if exact is None or r['application_policy']=='strict' else False, exact)
         no_reply = None
         if exact is None:
             if custom:
@@ -125,7 +125,7 @@ def observations(custom):
                 }[r['disposition']]
             else:
                 no_reply = 'assumed_runaway' if dims[4] == 'on' else 'documented_runaway'
-        yield dict(zip(SCHEMA + (POLICIES if custom else ('intent',)), dims + values), no_reply=no_reply)
+        yield dict(zip(SCHEMA + (POLICIES if custom else ('strict','special_case')), dims + values), no_reply=no_reply)
 
 
 def archive_baseline():
@@ -240,7 +240,7 @@ def build():
     b = list(observations(True))
     r = list(observations(False))
     sources = [('phase1-custom', a, POLICIES),('phase2-custom', b, POLICIES[:3]),
-               ('phase2-rfc', r, ('intent',))]
+               ('phase2-rfc', r, ('strict','special_case'))]
     sources.insert(1,('phase1-rfc', list(archive_baseline()), ('strict','special_case','archived')))
     out = {}
     totals = {}
@@ -275,7 +275,7 @@ def build():
         out[name+'-peaks.csv'] = peaks
     audit = semantic(b)
     out['phase2-semantic-audit.csv'] = audit
-    py = list(csv_rows('explicit-python/comparison.csv'))
+    py = list(csv_rows('explicit-python/comparison-single-path.csv'))
     out['python-comparison.csv'] = py
     direct = [x for x in out['phase1-custom-settings.csv'] if x['cohort']=='direct-edit' and x['dimension']=='all']
     noop = [x for x in out['phase1-custom-settings.csv'] if x['cohort']=='no-op' and x['dimension']=='all']
@@ -325,11 +325,11 @@ def build():
           [(MODELS[m],display(lookup(noop,m)),display(lookup(noop,m),'review_adjusted_intent'),
             lookup(noop,m)['intent_unavailable']) for m in MODELS])
     lines+=['## Phase 2: observation-driven updates','']
-    table(lines,['Model','Strict','Special Case','Intent','No scorable reply (in denominator)','Best custom setup','JSON Patch, all setups'],
+    table(lines,['Model','Strict','Special Case','Intent','No scorable reply (in denominator)','Best custom setup','JSON Patch Special Case, all setups'],
         [(MODELS[m],display(lookup(obs,m),'strict'),display(lookup(obs,m),'special_case'),
           display(lookup(obs,m)),lookup(obs,m)['intent_unavailable'],display(lookup(best2,m)),
-          display(lookup(rfc,m))) for m in MODELS if lookup(obs,m)])
-    lines+=['Custom observation totals combine the frozen data and the post-freeze follow-up. No-op observations remain part of Phase 2. The chosen setup matrix is not factorial; setting averages are descriptive, not controlled effects.',
+          display(lookup(rfc,m),'special_case')) for m in MODELS if lookup(obs,m)])
+    lines+=['The RFC baseline uses positional [JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901) and [JSON Patch](https://datatracker.ietf.org/doc/html/rfc6902) against the original saved state. See the [replay audit](../observation/rfc-json-patch-corrected/) for the change from the original scores. Custom observation totals combine the frozen data and the post-freeze follow-up. No-op observations remain part of Phase 2. The chosen setup matrix is not factorial; setting averages are descriptive, not controlled effects.',
         '', '## Phase 2: potential recovery in the frozen manual audit','']
     table(lines,['Model','Measured','Correct edit rejected','Correct with supported extra','Hypothetical ceiling'],
         [(MODELS.get(x['model'],'All models'),f"{x['exact']:,}/{x['planned']:,} ({x['measured_pct']}%)",
@@ -337,7 +337,7 @@ def build():
           f"{x['hypothetical_exact']:,}/{x['planned']:,} ({x['hypothetical_pct']}%)") for x in audit])
     lines+=['The hypothetical column credits only those two manual categories, assumes no regressions, and is not a measured parser score. Both percentages use the full 44,928-trial roster. The numerators are frozen: of the 42,175 replies scored in that snapshot, 9,016 received manual failure judgments. The 2,753 trials without a scored reply at the freeze contribute no passes here; the current results above include later recovered replies.',
         '', '## Python: explicit edits','']
-    table(lines,['Model','Helper, direct edits','No helper, direct edits','Helper, no-op','No helper, no-op'],
+    table(lines,['Model','Helper, direct edits (corrected)','No helper, direct edits','Helper, no-op','No helper, no-op'],
         [(x['model'], f"{x['helper_direct_edit_exact']}/{x['direct_edit_cases_per_arm']}",
           f"{x['no_helper_direct_edit_exact']}/{x['direct_edit_cases_per_arm']}",
           f"{x['helper_no_op_exact']}/{x['no_op_cases_per_arm']}",
@@ -358,7 +358,7 @@ def build():
                 display(row,'intent') if 'intent_scored' in row else 'n/a'))
     table(lines,['Cohort','Setting','Value','Strict','Special Case','Intent'],pooled)
     lines+=['## Detailed CSVs','',
-        'Phase 1 RFC evidence contains normalized trial identities, archived verdicts, the two RFC replay verdicts, and the hashes of the saved receipts. All 110 interrupted trials count as failures. The 109 self-review-on interruptions were not individually classified. The one self-review-off trial was a confirmed Qwen3.5 2B runaway with bare instructions: on s30_duplicate_display_names__no_op the expected response was an empty patch, but the archived receipt contains 19,263 characters of unrelated edits from the only patch call before the 120-second watchdog stopped it. The source is the December 8 baseline archives and the later verified saved receipts. The Python comparison uses the saved execution scores, not an output-format gate.','']
+        'Phase 1 RFC evidence contains normalized trial identities, archived verdicts, the two RFC replay verdicts, and the hashes of the saved receipts. All 110 interrupted trials count as failures. The 109 self-review-on interruptions were not individually classified. The one self-review-off trial was a confirmed Qwen3.5 2B runaway with bare instructions: on s30_duplicate_display_names__no_op the expected response was an empty patch, but the archived receipt contains 19,263 characters of unrelated edits from the only patch call before the 120-second watchdog stopped it. The source is the December 8 baseline archives and the later verified saved receipts. The Python comparison retains original scores and adds the verified single-component helper-path recoveries. The direct Python arm is unchanged.','']
     for name,_,_ in sources:
         lines.append(f'- {name}: [By setting]({name}-settings.csv), [every setup]({name}-setups.csv), [all tied best setups]({name}-peaks.csv).')
     lines+=['- [Cross-phase model comparison](model-comparison.csv), [fixed-input custom format/parser comparison](phase1-fixed-format-parser.csv), [semantic audit](phase2-semantic-audit.csv), and [Python comparison](python-comparison.csv).',
@@ -393,7 +393,7 @@ def main():
     assert totals['phase1-custom']['no-op']['review_adjusted_intent_exact']==9051
     assert totals['phase2-custom']['all']['intent_exact']==34236
     assert totals['phase2-custom']['all']['intent_scored']==43914
-    assert totals['phase2-rfc']['all']['intent_scored']==9677
+    assert totals['phase2-rfc']['all']['special_case_scored']==9677
     assert sum(x['planned'] for x in totals['phase1-custom'].values()) == 64800
     assert sum(x['interrupted_unclassified'] for x in totals['phase1-rfc'].values()) == 109
     assert sum(x['documented_runaway'] for x in totals['phase1-rfc'].values()) == 1

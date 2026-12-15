@@ -8,7 +8,7 @@ receipts = base / "source-receipts"
 fields = ("guidance", "model", "review", "output_format", "input_format", "case")
 families = {
     "custom": ("custom-frozen/trial-scores.jsonl.gz", "custom-follow-up/frozen-gap-disposition.jsonl.gz"),
-    "rfc-json-patch": ("rfc-json-patch-frozen/trial-scores.jsonl.gz",),
+    "rfc-json-patch": ("rfc-json-patch-corrected/trial-scores.jsonl.gz",),
 }
 
 def rows(path):

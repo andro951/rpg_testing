@@ -46,7 +46,7 @@ for cohort, paths in {
         "observation/custom-frozen/trial-scores.jsonl.gz",
         "observation/custom-follow-up/frozen-gap-disposition.jsonl.gz",
     ),
-    "observation-rfc-json-patch": ("observation/rfc-json-patch-frozen/trial-scores.jsonl.gz",),
+    "observation-rfc-json-patch": ("observation/rfc-json-patch-corrected/trial-scores.jsonl.gz",),
 }.items():
     for name in paths:
         for r in load(name):
@@ -54,13 +54,22 @@ for cohort, paths in {
             status = "scored" if r["available"] else r.get("disposition", "unavailable")
             add(cohort, r["model"], setup, r["case"], status, r["new_exact"])
 
+with (root / "explicit-python/helper-path-audit.csv").open(encoding="utf-8", newline="") as f:
+    recoveries = {(r["origin"], r["arm"], r["model"], r["case"]): r["raw_sha256"]
+                  for r in csv.DictReader(f) if r["disposition"] == "recovered_scalar_path"}
+assert len(recoveries) == 282
+
 for origin in ("hosted", "local"):
     for r in load(f"explicit-python/{origin}/trials.jsonl.gz"):
         receipt = r["receipt"]
         score = r["execution_score"]
         model, arm, case = (receipt[k] for k in ("model", "arm", "case"))
         assert tuple(score[k] for k in ("model", "arm", "case")) == (model, arm, case)
-        add("explicit-python", model, arm, case, "scored", score["exact_match"])
+        receipt_sha = recoveries.pop((origin, arm, model, case), None)
+        if receipt_sha is not None:
+            assert arm == "python" and not score["exact_match"] and receipt_sha == score["raw_sha256"]
+        add("explicit-python", model, arm, case, "scored", score["exact_match"] or receipt_sha is not None)
+assert not recoveries
 
 columns = ["planned", "scored", "exact", "unavailable_prior_runaway", "verified_runaway_marker",
            "watchdog_after_long_generation", "no_canonical_result", "assumed_runaway",

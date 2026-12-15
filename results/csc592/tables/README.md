@@ -38,18 +38,18 @@ The JSON Patch baseline is ordinary JSON input, bare instructions, and self-revi
 
 ## Phase 2: observation-driven updates
 
-| Model | Strict | Special Case | Intent | No scorable reply (in denominator) | Best custom setup | JSON Patch, all setups |
+| Model | Strict | Special Case | Intent | No scorable reply (in denominator) | Best custom setup | JSON Patch Special Case, all setups |
 | --- | --- | --- | --- | --- | --- | --- |
-| Qwen3.5 4B | 2,395/5,616 (42.65%) | 2,395/5,616 (42.65%) | 2,818/5,616 (50.18%) | 726 | 224/312 (71.79%) | 437/1,248 (35.02%) |
-| Qwen3-VL 8B | 2,978/5,616 (53.03%) | 2,978/5,616 (53.03%) | 3,536/5,616 (62.96%) | 83 | 234/312 (75.00%) | 661/1,248 (52.96%) |
-| Qwen3.5 9B Small | 2,978/5,616 (53.03%) | 2,978/5,616 (53.03%) | 3,632/5,616 (64.67%) | 70 | 227/312 (72.76%) | 506/1,248 (40.54%) |
-| Qwen3.5 9B Medium | 2,861/5,616 (50.94%) | 2,861/5,616 (50.94%) | 3,428/5,616 (61.04%) | 135 | 219/312 (70.19%) | 455/1,248 (36.46%) |
-| Perchance | 3,491/5,616 (62.16%) | 4,381/5,616 (78.01%) | 5,021/5,616 (89.41%) | 0 | 298/312 (95.51%) | 633/1,248 (50.72%) |
-| GPT Luna None | 4,930/5,616 (87.78%) | 4,930/5,616 (87.78%) | 5,177/5,616 (92.18%) | 0 | 304/312 (97.44%) | 624/1,248 (50.00%) |
-| GPT Luna Medium | 5,350/5,616 (95.26%) | 5,350/5,616 (95.26%) | 5,387/5,616 (95.92%) | 0 | 307/312 (98.40%) | 630/1,248 (50.48%) |
-| GPT Sol Medium | 5,233/5,616 (93.18%) | 5,233/5,616 (93.18%) | 5,237/5,616 (93.25%) | 0 | 297/312 (95.19%) | 595/1,248 (47.68%) |
+| Qwen3.5 4B | 2,395/5,616 (42.65%) | 2,395/5,616 (42.65%) | 2,818/5,616 (50.18%) | 726 | 224/312 (71.79%) | 546/1,248 (43.75%) |
+| Qwen3-VL 8B | 2,978/5,616 (53.03%) | 2,978/5,616 (53.03%) | 3,536/5,616 (62.96%) | 83 | 234/312 (75.00%) | 593/1,248 (47.52%) |
+| Qwen3.5 9B Small | 2,978/5,616 (53.03%) | 2,978/5,616 (53.03%) | 3,632/5,616 (64.67%) | 70 | 227/312 (72.76%) | 897/1,248 (71.88%) |
+| Qwen3.5 9B Medium | 2,861/5,616 (50.94%) | 2,861/5,616 (50.94%) | 3,428/5,616 (61.04%) | 135 | 219/312 (70.19%) | 835/1,248 (66.91%) |
+| Perchance | 3,491/5,616 (62.16%) | 4,381/5,616 (78.01%) | 5,021/5,616 (89.41%) | 0 | 298/312 (95.51%) | 1,173/1,248 (93.99%) |
+| GPT Luna None | 4,930/5,616 (87.78%) | 4,930/5,616 (87.78%) | 5,177/5,616 (92.18%) | 0 | 304/312 (97.44%) | 1,155/1,248 (92.55%) |
+| GPT Luna Medium | 5,350/5,616 (95.26%) | 5,350/5,616 (95.26%) | 5,387/5,616 (95.92%) | 0 | 307/312 (98.40%) | 1,211/1,248 (97.04%) |
+| GPT Sol Medium | 5,233/5,616 (93.18%) | 5,233/5,616 (93.18%) | 5,237/5,616 (93.25%) | 0 | 297/312 (95.19%) | 1,174/1,248 (94.07%) |
 
-Custom observation totals combine the frozen data and the post-freeze follow-up. No-op observations remain part of Phase 2. The chosen setup matrix is not factorial; setting averages are descriptive, not controlled effects.
+The RFC baseline uses positional [JSON Pointer](https://datatracker.ietf.org/doc/html/rfc6901) and [JSON Patch](https://datatracker.ietf.org/doc/html/rfc6902) against the original saved state. See the [replay audit](../observation/rfc-json-patch-corrected/) for the change from the original scores. Custom observation totals combine the frozen data and the post-freeze follow-up. No-op observations remain part of Phase 2. The chosen setup matrix is not factorial; setting averages are descriptive, not controlled effects.
 
 ## Phase 2: potential recovery in the frozen manual audit
 
@@ -69,14 +69,14 @@ The hypothetical column credits only those two manual categories, assumes no reg
 
 ## Python: explicit edits
 
-| Model | Helper, direct edits | No helper, direct edits | Helper, no-op | No helper, no-op |
+| Model | Helper, direct edits (corrected) | No helper, direct edits | Helper, no-op | No helper, no-op |
 | --- | --- | --- | --- | --- |
-| Qwen3.5-2B Q8_0 | 24/200 | 4/200 | 0/40 | 35/40 |
-| Qwen3.5-4B Q8_0 | 63/200 | 178/200 | 33/40 | 40/40 |
-| Qwen3-VL-8B-Instruct Q4_K_M | 117/200 | 167/200 | 40/40 | 40/40 |
-| Qwen3.5-9B Small Q4_K_S | 86/200 | 182/200 | 40/40 | 40/40 |
-| Qwen3.5-9B Medium Q4_K_M | 67/200 | 159/200 | 40/40 | 40/40 |
-| Perchance | 169/200 | 198/200 | 40/40 | 40/40 |
+| Qwen3.5-2B Q8_0 | 79/200 | 4/200 | 0/40 | 35/40 |
+| Qwen3.5-4B Q8_0 | 97/200 | 178/200 | 33/40 | 40/40 |
+| Qwen3-VL-8B-Instruct Q4_K_M | 165/200 | 167/200 | 40/40 | 40/40 |
+| Qwen3.5-9B Small Q4_K_S | 140/200 | 182/200 | 40/40 | 40/40 |
+| Qwen3.5-9B Medium Q4_K_M | 132/200 | 159/200 | 40/40 | 40/40 |
+| Perchance | 195/200 | 198/200 | 40/40 | 40/40 |
 | GPT Luna None | 165/200 | 196/200 | 40/40 | 40/40 |
 | GPT Luna Medium | 195/200 | 200/200 | 40/40 | 40/40 |
 | GPT Sol Medium | 200/200 | 200/200 | 40/40 | 40/40 |
@@ -132,22 +132,22 @@ These are pooled summaries of the tested setups. For per-model rows, use the set
 | Phase 2 custom | review | on | 13,469/19,968 (67.45%) | 13,851/19,968 (69.37%) | 15,193/19,968 (76.09%) |
 | Phase 2 custom | guidance | short | 26,725/39,312 (67.98%) | 26,725/39,312 (67.98%) | 29,215/39,312 (74.32%) |
 | Phase 2 custom | guidance | short_typed | 3,491/5,616 (62.16%) | 4,381/5,616 (78.01%) | 5,021/5,616 (89.41%) |
-| Phase 2 RFC | operation | append | n/a | n/a | 205/1,536 (13.35%) |
-| Phase 2 RFC | operation | copy | n/a | n/a | 58/1,536 (3.78%) |
-| Phase 2 RFC | operation | move | n/a | n/a | 106/1,536 (6.90%) |
-| Phase 2 RFC | operation | no_op | n/a | n/a | 1,547/1,920 (80.57%) |
-| Phase 2 RFC | operation | remove | n/a | n/a | 1,075/1,536 (69.99%) |
-| Phase 2 RFC | operation | update | n/a | n/a | 1,550/1,920 (80.73%) |
-| Phase 2 RFC | input | normal_json | n/a | n/a | 4,541/9,984 (45.48%) |
-| Phase 2 RFC | format | json_patch | n/a | n/a | 4,541/9,984 (45.48%) |
-| Phase 2 RFC | review | off | n/a | n/a | 2,256/4,992 (45.19%) |
-| Phase 2 RFC | review | on | n/a | n/a | 2,285/4,992 (45.77%) |
-| Phase 2 RFC | guidance | bare | n/a | n/a | 2,273/4,992 (45.53%) |
-| Phase 2 RFC | guidance | explained | n/a | n/a | 2,268/4,992 (45.43%) |
+| Phase 2 RFC | operation | append | 1,023/1,536 (66.60%) | 1,214/1,536 (79.04%) | n/a |
+| Phase 2 RFC | operation | copy | 775/1,536 (50.46%) | 942/1,536 (61.33%) | n/a |
+| Phase 2 RFC | operation | move | 926/1,536 (60.29%) | 1,109/1,536 (72.20%) | n/a |
+| Phase 2 RFC | operation | no_op | 1,513/1,920 (78.80%) | 1,549/1,920 (80.68%) | n/a |
+| Phase 2 RFC | operation | remove | 1,019/1,536 (66.34%) | 1,203/1,536 (78.32%) | n/a |
+| Phase 2 RFC | operation | update | 1,358/1,920 (70.73%) | 1,567/1,920 (81.61%) | n/a |
+| Phase 2 RFC | input | normal_json | 6,614/9,984 (66.25%) | 7,584/9,984 (75.96%) | n/a |
+| Phase 2 RFC | format | json_patch | 6,614/9,984 (66.25%) | 7,584/9,984 (75.96%) | n/a |
+| Phase 2 RFC | review | off | 3,254/4,992 (65.18%) | 3,737/4,992 (74.86%) | n/a |
+| Phase 2 RFC | review | on | 3,360/4,992 (67.31%) | 3,847/4,992 (77.06%) | n/a |
+| Phase 2 RFC | guidance | bare | 3,250/4,992 (65.10%) | 3,730/4,992 (74.72%) | n/a |
+| Phase 2 RFC | guidance | explained | 3,364/4,992 (67.39%) | 3,854/4,992 (77.20%) | n/a |
 
 ## Detailed CSVs
 
-Phase 1 RFC evidence contains normalized trial identities, archived verdicts, the two RFC replay verdicts, and the hashes of the saved receipts. All 110 interrupted trials count as failures. The 109 self-review-on interruptions were not individually classified. The one self-review-off trial was a confirmed Qwen3.5 2B runaway with bare instructions: on s30_duplicate_display_names__no_op the expected response was an empty patch, but the archived receipt contains 19,263 characters of unrelated edits from the only patch call before the 120-second watchdog stopped it. The source is the December 8 baseline archives and the later verified saved receipts. The Python comparison uses the saved execution scores, not an output-format gate.
+Phase 1 RFC evidence contains normalized trial identities, archived verdicts, the two RFC replay verdicts, and the hashes of the saved receipts. All 110 interrupted trials count as failures. The 109 self-review-on interruptions were not individually classified. The one self-review-off trial was a confirmed Qwen3.5 2B runaway with bare instructions: on s30_duplicate_display_names__no_op the expected response was an empty patch, but the archived receipt contains 19,263 characters of unrelated edits from the only patch call before the 120-second watchdog stopped it. The source is the December 8 baseline archives and the later verified saved receipts. The Python comparison retains original scores and adds the verified single-component helper-path recoveries. The direct Python arm is unchanged.
 
 - phase1-custom: [By setting](phase1-custom-settings.csv), [every setup](phase1-custom-setups.csv), [all tied best setups](phase1-custom-peaks.csv).
 - phase1-rfc: [By setting](phase1-rfc-settings.csv), [every setup](phase1-rfc-setups.csv), [all tied best setups](phase1-rfc-peaks.csv).
