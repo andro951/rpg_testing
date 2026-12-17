@@ -2,6 +2,11 @@
 
 This repository studies how reliably language models can update structured state from **an existing JSON document and new information**. It contains the prompt/test builders, a native-model Workbench, intent-parser libraries, evaluators, and saved research evidence.
 
+## Read the paper
+
+**[Optimizing Language Model Interfaces for Structured Data Modification (PDF)](paper/Optimizing-Language-Model-Interfaces-for-Structured-Data-Modification.pdf)**  
+Isaac Richards, University of Rhode Island · CSC 592 · December 2026
+
 ## Study results
 
 See the [CSC 592 benchmark result index](results/csc592/README.md) for pinned trial data, score tables, coverage, and manual labels. The study datasets are frozen separately from the live prompt builder described below.
